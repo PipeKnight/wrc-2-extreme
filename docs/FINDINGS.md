@@ -11,6 +11,15 @@ recompilation, decompilation, file tool, 60 Hz patch or widescreen patch.** The 
 | [LumoZitrix/motorstorm-archive-tools](https://github.com/LumoZitrix/motorstorm-archive-tools) | MIT, `8ca2553af6ab`, 6 July 2026 | archives of the studio's later games; nothing for PS2 WRC games |
 | [Redump 4577](http://redump.org/disc/4577/), [psxdatacenter](https://psxdatacenter.com/psx2/games2/SCES-50934.html) | facts | sums, serials, release dates, seven languages (English, French, German, Italian, Spanish, Portuguese, Finnish) |
 
+## Which discs exist
+
+Redump has five: Europe (4577), Japan (43787, version 1.02) and the demos 92316, 637 and 15364. Japan's two releases are one disc, whose own serial is `SLPM-65284`.
+
+**`SCES-50935`** stands in PCSX2's list as "PAL-Unk" and in older serial lists, without languages or a cover. Redump has no such disc. The
+[list of European discs that are not dumped](https://wiki.redump.info/Sony_PlayStation_2_-_PAL_Undumped_Discs) says about it, read on 28 December 2026: the existing dump has all
+languages, and another game claims the number. So it is probably a mistake in lists or a number that was never used, not another set of languages. Nobody has shown a disc,
+which does not prove that there is none; the setup names it if one turns up.
+
 ## PCSX2 about WRC II Extreme
 
 The entry for `SCES-50934` calls the game playable. It and those of the Japanese discs list three things: the workaround for late vector kicks, without which polygons are torn, and

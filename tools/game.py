@@ -5,8 +5,10 @@ PROJECT = "wrc-2-extreme"
 DATA = "WRC2_EXTREME_DATA"
 EDITIONS = {"SCES-50934": "--pal"}  # serial of each accepted edition -> video option for the runner
 # Other discs of this game that public lists name. They hold other programs, and no copy was here to try, so the setup refuses them by name.
+# To allow one after it was tried: move it to EDITIONS (Japan: "--ntsc"). A test then names every other place that has to know its serial.
 OTHERS = {
-    "SLPM-65284": "the Japanese edition",
+    "SCES-50935": "a European number that only some lists name",
+    "SLPM-65284": "the Japanese edition",  # the reissue "Spike the Best" is the same disc and says SLPM-65284 as well
     "SLPM-65573": "the Japanese edition (Spike the Best)",
     "SCED-51304": "a demo (Peugeot special)",
     "SCED-51305": "a demo (press kit)",
@@ -14,6 +16,12 @@ OTHERS = {
 }
 PROGRAMS = {}  # SHA-256 of each boot program that this port was tested with -> its version. Empty: nothing has been tested yet
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
-IMAGES = {"710393806b842f88ab9391ab35b163e821513b46": "SCES-50934 version 1.00, Europe, 4175036416 bytes (redump.org/disc/4577)"}
+IMAGES = {
+    "710393806b842f88ab9391ab35b163e821513b46": "SCES-50934 version 1.00, Europe, 4175036416 bytes (redump.org/disc/4577)",
+    "f11b4b48276bb910e518c69d933fccb5a5fbfe91": "SLPM-65284 version 1.02, Japan, 4288315392 bytes (redump.org/disc/43787)",
+    "9bb35075de6aee58a585ca560e30a77c7b3d3759": "SCED-51304 version 1.00, demo, 760643584 bytes (redump.org/disc/92316)",
+    "5860c092b6a1b1fd4f66cf5cf80687d82ce4aea2": "SCED-51305 version 1.00, demo, 1231323136 bytes (redump.org/disc/637)",
+    "24bee9642890d06be71bb180bc85e69611f3004b": "SCED-51632 version 1.00, demo, 1236500480 bytes (redump.org/disc/15364)",
+}
 # From power-on with a blank card into a race: tests/NAME.route and the frame it ends at. None recorded yet.
 ROUTES = {}

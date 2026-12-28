@@ -87,7 +87,7 @@ class Discs(unittest.TestCase):
         return out.getvalue()
 
     def test_other_editions_are_refused_by_name(self):
-        for serial, kind in ((b"SLPM_652.84", "Japanese"), (b"SCED_513.05", "demo")):
+        for serial, kind in ((b"SLPM_652.84", "Japanese"), (b"SCES_509.35", "European"), (b"SCED_513.05", "demo")):
             source = disc.Disc(self.image("edition.iso", sectors(serial)))
             with self.assertRaisesRegex(ValueError, f"found {serial.decode().replace('_', '-').replace('.', '')}, version 1.01: .*{kind}"):
                 disc.identify(source)
@@ -116,10 +116,25 @@ class Discs(unittest.TestCase):
         path.write_bytes(b"no disc at all")
         self.assertIn("Disc report: 14 bytes", self.said(path))
 
-    def test_the_published_image_is_noted_as_published(self):
-        (sum, text), = disc.IMAGES.items()
-        self.assertRegex(sum, "^[0-9a-f]{40}$")
-        self.assertIn(str(2038592 * 2048), text)
+    def test_the_published_images_are_whole_sectors_of_known_editions(self):
+        for sum, text in disc.IMAGES.items():
+            self.assertRegex(sum, "^[0-9a-f]{40}$")
+            serial, size = re.match(r"(\S+) version .* (\d+) bytes", text).groups()
+            self.assertTrue(serial in disc.EDITIONS or serial in disc.OTHERS, serial)
+            self.assertEqual(int(size) % 2048, 0)
+
+    def test_every_place_that_names_a_serial_knows_the_accepted_editions(self):
+        """The setup, the Windows program, the file dialogs, the launcher profile and the README each hold the serials."""
+        text = lambda name: (ROOT / name).read_text(encoding="utf-8")
+        profile, = json.loads(text("recomplauncher.json"))["inputs"]
+        self.assertEqual(sorted(profile["check"]["ids"]), sorted(disc.EDITIONS))
+        for serial in disc.EDITIONS:
+            program = f"{serial[:4]}_{serial[5:8]}.{serial[8:]}"
+            for place, said, wanted in (("the profile's label", profile["label"], serial), ("the profile's check", json.dumps(profile["check"]["iso9660"]), program),
+                                        ("Launcher.cs", text("packaging/Launcher.cs"), serial), ("the check in Launcher.cs", text("packaging/Launcher.cs"), re.escape(program)),
+                                        ("AppRun", text("packaging/AppRun"), serial), ("the README", text("README.md"), serial)):
+                self.assertIn(wanted, said, place)
+        self.assertFalse(set(disc.EDITIONS) & set(disc.OTHERS))
 
     def test_the_setup_describes_a_refused_disc_in_its_log(self):
         path = self.image("other.iso", sectors(b"SLES_000.01"))

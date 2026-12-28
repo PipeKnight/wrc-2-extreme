@@ -13,7 +13,8 @@ No game data is included, and none will be.
 | Disc | Edition | State |
 | --- | --- | --- |
 | `SCES-50934` 1.00 | Europe, original and Platinum | the target; not tried yet |
-| `SLPM-65284`, `SLPM-65573` | Japan, WRCⅡ EXTREME by Spike, and its "Spike the Best" reissue | known from public lists; the setup names them and refuses them for now |
+| `SLPM-65284` 1.02 | Japan, WRCⅡ EXTREME by Spike. The reissue "Spike the Best" (`SLPM-65573` on the case) is the same disc and calls itself `SLPM-65284` | known from public lists; the setup names it and refuses it for now |
+| `SCES-50935` | probably no edition of its own, see [findings](docs/FINDINGS.md) | the same |
 | `SCED-51304`, `SCED-51305`, `SCED-51632` | demos | the same |
 
 The setup looks at the serial, not at sums. An image whose sums are unknown is accepted, and the log then says which disc it was: serial, boot
