@@ -1,5 +1,19 @@
 # WRC II Extreme — status
 
+## 2026-12-28 · One stage from start to finish
+
+Quick Race, Cyprus, Platres/Kato Amiantos, driven by `tools/pilot.py` with pad input only: **5:13.17**. Software renderer, in two parts joined by a saved state (frames 3451 to 12000 and 12001 to 22600; the first
+part starts from the state at 3450). No start address was missed and nothing stopped.
+
+- **The sums agree.** The five split times (1:01.57, 1:05.73, 1:03.47, 57.71, 1:04.69) add up to 5:13.17, and the best times to 3:35.02, as the table shows.
+- **After the finish:** the look into the cockpit, the results table over a replay, and after Cross the replay with its own cameras.
+- **Repeatable.** Hashes: [first part](../tests/cyprus-a.sha256), [second part](../tests/cyprus-b.sha256); the second was driven once. The first 15,050 frames after the start state were driven twice side by side: 61 captures, the pad input and the recorded sound are the same, bit for bit.
+- **Road.** The finish line lies about 120 m before the end of the path in memory. At the moments logged up to frame 18500 the car was at most 3.3 m from it.
+- **Picture,** looked at in captures 100 to 250 frames apart: road, trees, crowd, fences, sun with lens flare, exhaust flames, dust. No holes and no stretched shapes seen. The car is bright in the sun and
+  dark in the shade, so the dim picture at the start is the light of the scene.
+- **Open in the picture:** a dark dashed line across the rear bumper in some captures. WRC 3 has a white sliver there. Pace notes were not compared with the road.
+- **Sound:** 1.2 % of the samples of five minutes are at full scale; WRC 3 had 0.11 %. Being looked into. Nobody has listened to it.
+
 ## 2026-12-28 · Menu, and driving in the first stage
 
 Software renderer, from power-on with a blank card, pad input only. No start address was missed in any run.
@@ -11,7 +25,7 @@ Software renderer, from power-on with a blank card, pad input only. No start add
 - **Road and car in memory:** WRC 3's form with type 8 instead of 3: 1,038 points, 5,133 m on the level. The body matrix is at `0x1D3BE70` in this stage; whether it is there in others is not known. Forward is minus z.
 - **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Compiled and interpreted vector programs give the same pictures there, bit for bit.
 - **Boxes at the edges** (times, start lights, a grid) run off the picture. The game draws them from column 0 and to column 512 itself; nothing readable is lost.
-- **The picture is dim.** The last copy does not change it, and the one sky pixel that was followed has its texture's own colour. There is no comparison with a console.
+- **The picture is dim** at the start (see above). The last copy does not change it, and the one sky pixel that was followed has its texture's own colour. There is no comparison with a console.
 - **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. Open: whether a console does the same. Nobody has listened to it.
 - **The clock gains 19 ms a frame,** as in WRC 3, so it runs 5 % slow against 50 Hz. The cause in the program was not looked up here.
 - **Speed:** not measured. The first run in a stage is slow because about 100 vector programs are compiled once.
