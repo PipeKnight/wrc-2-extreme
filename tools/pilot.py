@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-BUTTON = {"start": 3, "up": 4, "right": 5, "down": 6, "left": 7, "l2": 8, "r2": 9, "l1": 10, "r1": 11,
+BUTTON = {"select": 0, "start": 3, "up": 4, "right": 5, "down": 6, "left": 7, "l2": 8, "r2": 9, "l1": 10, "r1": 11,
           "triangle": 12, "circle": 13, "cross": 14, "square": 15}
 
 
@@ -61,6 +61,19 @@ class Guest:
         os.write(self.commands, b"G" + struct.pack("<HBB", buttons, steer, brake))
 
 
+def place(text):
+    """A plain address, or POINTER:OFFSET[:OFFSET...]: read the pointer, add the offset, read there again; the last offset is only added.
+    WRC II Extreme (SCES-50934) keeps its car at 0x28bd54:0x60:0x20 in the four stages tried."""
+    return [int(part, 0) for part in text.split(":")]
+
+
+def follow(guest, way):
+    at = way[0]
+    for offset in way[1:]:
+        at = guest.read(at, "I")[0] + offset
+    return at
+
+
 def mask(names):
     return sum(1 << BUTTON[n] for n in names.split("+") if n)
 
@@ -75,7 +88,7 @@ class StagePath:
 
     KINDS = (3, 8)
 
-    def __init__(self, guest, address, near, grip, brake, top):
+    def __init__(self, guest, address, near, ahead, grip, brake, top):
         address = address or self.find(guest, near)
         kind, n, start = guest.read(address, "3I")
         if kind not in self.KINDS or not 50 <= n <= 8000:
@@ -83,6 +96,11 @@ class StagePath:
         raw = guest.read(start, f"{n * 8}f")
         self.address, self.n = address, n
         self.c = c = [(raw[k * 8], raw[k * 8 + 2]) for k in range(n)]
+        # A stage driven the other way ("R" behind its name in WRC II Extreme) has the same path: turn it if the car faces against it.
+        i = min(range(1, n - 1), key=lambda k: math.dist(c[k], near))
+        self.turned = (c[i + 1][0] - c[i - 1][0]) * ahead[0] + (c[i + 1][1] - c[i - 1][1]) * ahead[1] < 0
+        if self.turned:
+            c.reverse()
         self.gone = [0.0]
         for i in range(1, n):
             self.gone.append(self.gone[-1] + math.dist(c[i - 1], c[i]))
@@ -128,11 +146,11 @@ class Driver:
         self.done = False
 
     def drive(self, frame):
-        m = self.guest.read(self.a.car, "16f")
+        m = self.guest.read(follow(self.guest, self.a.car), "16f")
         pos, right, ahead = (m[12], m[14]), (m[0], m[2]), (-m[8], -m[10])
         if self.path is None:
-            self.path = StagePath(self.guest, self.a.path, pos, self.a.grip, self.a.brake, self.a.top)
-            self.log.write(f"{frame} path at {self.path.address:#x}: {self.path.n} points, {self.path.gone[-1]:.0f} m\n")
+            self.path = StagePath(self.guest, self.a.path, pos, ahead, self.a.grip, self.a.brake, self.a.top)
+            self.log.write(f"{frame} path at {self.path.address:#x}: {self.path.n} points, {self.path.gone[-1]:.0f} m{', driven the other way' if self.path.turned else ''}\n")
         if self.done or self.last and math.dist(pos, self.last) > 100:
             if not self.done:
                 self.log.write(f"{frame} finished: the game moved the car away\n")
@@ -180,10 +198,10 @@ def main():
     p.add_argument("--dump", default="", help="frames at which all 32 MB of guest memory are saved")
     p.add_argument("--hold", default="")
     p.add_argument("--steer", default="", help="FRAME:VALUE,... held until the next entry")
-    p.add_argument("--car", type=lambda s: int(s, 0), help="address of the body matrix; follow the stage path")
+    p.add_argument("--car", type=place, help="address of the body matrix, or POINTER:OFFSET:OFFSET; follow the stage path")
     p.add_argument("--path", type=lambda s: int(s, 0), default=0, help="path descriptor; found by a scan without it")
     p.add_argument("--watch", action="store_true", help="with --car: only log the position, for replays")
-    p.add_argument("--go", type=int, default=0, help="with --car: only the throttle before this frame, while the start lights run")
+    p.add_argument("--go", type=int, default=0, help="with --car: start to drive at this frame; the throttle is held for 8 seconds before it, while the start lights run")
     p.add_argument("--stop", type=int, default=1 << 60, help="from this frame on only --tap")
     p.add_argument("--tap", default="", help="FRAME:BUTTON:FRAMES,...")
     p.add_argument("--grip", type=float, default=5.0, help="sideways acceleration, m/s2")
@@ -203,10 +221,10 @@ def main():
             if frame in dumps:
                 (a.out / f"ram_{frame:06d}.bin").write_bytes(guest.block(0, 32 << 20))
             if a.watch and frame % 5 == 0:
-                x, y, z = guest.read(a.car + 48, "3f")
+                x, y, z = guest.read(follow(guest, a.car) + 48, "3f")
                 log.write(f"{frame} {x:.3f} {y:.3f} {z:.3f}\n")
             if driver and frame < a.go:
-                pad = CROSS, 128
+                pad = CROSS if frame >= a.go - 8 * RATE else 0, 128
             elif driver:
                 pad = driver.drive(frame) if frame < a.stop else (0, 128)
             else:

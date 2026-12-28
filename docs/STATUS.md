@@ -1,5 +1,19 @@
 # WRC II Extreme — status
 
+## 2026-12-29 · Menus, and four more rallies
+
+Software renderer, from a state in the main menu, pad input only, no missed start address.
+
+- **Menus that open and draw:** WRC championship (difficulty, players, team, driver, flight over the globe, Monte Carlo, service area with its countdown), Custom Rally with its editor, Time Trial, Archives (best times), Global Options with
+  sound, control and visual. Not opened: head to head, Custom Championship, Extreme.
+- **Drawn and driven in Time Trial by the test driver,** 1,900 frames each after the start: Kenya, Orian R (1,088 m), United Kingdom, Crychan R (1,329 m), Sweden, Fredriksberg R (1,383 m). The car stayed within 3.6 m of the path.
+  Dust, fog with rain, and snow look right in captures 100 frames apart. Monaco, Turriers/Selonnet, on asphalt starts; it was not driven.
+- **Sweden's snow is bright,** nearly white: one more sign that nothing dims the picture.
+- **Stages with an R** behind their name run against the path in memory. The test driver now turns the path when the car faces the other way. Driven the wrong way, the game warns and puts the car back on the road.
+- **The car** is found through a pointer, `[0x28BD54] + 0x60`, then `+ 0x20`, in Cyprus and in these three stages. No address has to be searched for a new stage.
+- **Two runs at once** that compile vector programs into the same folder disturbed each other: the compiler stopped without a message in one. The same run alone finished cleanly. Not looked into further; a player runs one game.
+- **Saving:** a changed volume stays until the game ends, but leaving the options does not offer to save. Where the game saves is still to be found.
+
 ## 2026-12-28 · The loud sound comes from the game's own volumes
 
 A trace of every voice over the start line and the first five seconds of driving: eight to twelve voices sound at once, most with peaks of 15,000 to 32,000 of 32,767. Added up, the peaks reach 130,000 to 316,000, four to
