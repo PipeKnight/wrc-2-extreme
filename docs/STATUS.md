@@ -1,5 +1,20 @@
 # WRC II Extreme — status
 
+## 2026-12-28 · First build and first boot
+
+**It builds and boots.** Without a button pressed, 1,500 frames show Sony's "Presents" text and then the film with the logo of Evolution Studios, both complete and in the right colours. The run ended at its
+frame limit, without a crash. 30 captures, 25 different ones.
+
+- **Translation:** the loader was translated when building, the game itself from memory while it ran: two windows of code, the larger one `0x00100000` up. No start address was missed. Files that an exploring run would add
+  do not exist yet, because the build ran with `--no-explore`.
+- **Modules:** `IOPRP254.IMG` and the studio's `IOP_DVD`, `IOP_IPU` and `IOP_SND` load. `IOP_DVD` reads the archive's table: 2,174 entries, with the two constants 31415 and 27183.
+- **Unknown to the runtime:** system calls `0x0D` (3 times) and `0x0E` (8 times) at the start. No effect seen so far.
+- **Kicks:** none on the first path yet. The film and the text come over the second and third, so this run says nothing about kicks.
+- **How it ran:** software renderer, drawn only around the captures, vector programs compiled. The picture is therefore no measurement of speed.
+
+**Names.** 768 functions of the July 2002 build have exactly one match in the memory of this disc's program, by their instructions with the addresses masked; 704 have several and 1,259 none. The
+list stays out of Git.
+
 ## 2026-12-28 · The disc is here
 
 **The image is the published one**: `SCES-50934` 1.00, PAL, volume `WRC2`, 4,175,036,416 bytes, SHA-1 `710393806b842f88ab9391ab35b163e821513b46`, the same as Redump 4577. 21 files, none cut off.
