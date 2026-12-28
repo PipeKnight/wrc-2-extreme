@@ -37,7 +37,7 @@ Software renderer, from power-on with a blank card, pad input only. No start add
 - **Road and car in memory:** WRC 3's form with type 8 instead of 3: 1,038 points, 5,133 m on the level. The body matrix is at `0x1D3BE70` in this stage; whether it is there in others is not known. Forward is minus z.
 - **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Compiled and interpreted vector programs give the same pictures there, bit for bit.
 - **Boxes at the edges** (times, start lights, a grid) run off the picture. The game draws them from column 0 and to column 512 itself; nothing readable is lost.
-- **The picture is dim:** the game's own look, see below.
+- **The picture is dim:** the game's own look, see above.
 - **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. Open: whether a console does the same. Nobody has listened to it.
 - **The clock gains 19 ms a frame,** as in WRC 3, so it runs 5 % slow against 50 Hz. The cause in the program was not looked up here.
 - **Speed:** not measured. The first run in a stage is slow because about 100 vector programs are compiled once.
