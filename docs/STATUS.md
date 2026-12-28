@@ -1,5 +1,14 @@
 # WRC II Extreme — status
 
+## 2026-12-28 · The loud sound comes from the game's own volumes
+
+A trace of every voice over the start line and the first five seconds of driving: eight to twelve voices sound at once, most with peaks of 15,000 to 32,000 of 32,767. Added up, the peaks reach 130,000 to 316,000, four to
+ten times full scale; they do not all fall together, so the real sum is lower. Both master volumes are at their highest (`0x3FFF`), there is no reverb and no volume sweep. The game asks for this level, and a console's sound chip
+cuts the sum at full scale as well. WRC-Recomp's author saw the sum pass full scale at the same place in the first game. Nothing was changed.
+
+- **For players:** the port's own headroom setting (3 to 12 dB, off by default) lowers the sum before it is cut. How much of the clipping it removes here was not measured.
+- **Not checked:** a recording of a console, and listening.
+
 ## 2026-12-28 · The dim picture is the game's own look
 
 The world is dim while numbers, arrows and lamps are bright. Nothing was found missing in the drawing, and published pictures of the same edition look the same. Nothing was changed.
@@ -24,7 +33,7 @@ part starts from the state at 3450). No start address was missed and nothing sto
 - **Road.** The finish line lies about 120 m before the end of the path in memory. At the moments logged up to frame 18500 the car was at most 3.3 m from it.
 - **Picture,** looked at in captures 100 to 250 frames apart: road, trees, crowd, fences, sun with lens flare, exhaust flames, dust. No holes and no stretched shapes seen. The car is bright in the sun and dark in the shade.
 - **Open in the picture:** a dark dashed line across the rear bumper in some captures. WRC 3 has a white sliver there. Pace notes were not compared with the road.
-- **Sound:** 1.2 % of the samples of five minutes are at full scale; WRC 3 had 0.11 %. Being looked into. Nobody has listened to it.
+- **Sound:** 1.2 % of the samples of five minutes are at full scale; WRC 3 had 0.11 %. See above. Nobody has listened to it.
 
 ## 2026-12-28 · Menu, and driving in the first stage
 
@@ -38,7 +47,7 @@ Software renderer, from power-on with a blank card, pad input only. No start add
 - **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Compiled and interpreted vector programs give the same pictures there, bit for bit.
 - **Boxes at the edges** (times, start lights, a grid) run off the picture. The game draws them from column 0 and to column 512 itself; nothing readable is lost.
 - **The picture is dim:** the game's own look, see above.
-- **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. Open: whether a console does the same. Nobody has listened to it.
+- **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. See above. Nobody has listened to it.
 - **The clock gains 19 ms a frame,** as in WRC 3, so it runs 5 % slow against 50 Hz. The cause in the program was not looked up here.
 - **Speed:** not measured. The first run in a stage is slow because about 100 vector programs are compiled once.
 
