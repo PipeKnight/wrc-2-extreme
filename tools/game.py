@@ -7,6 +7,7 @@ EDITIONS = {"SCES-50934": "--pal"}  # serial of each accepted edition -> video o
 # Other discs of this game that public lists name. They hold other programs, and no copy was here to try, so the setup refuses them by name.
 # To allow one after it was tried: move it to EDITIONS (Japan: "--ntsc"). A test then names every other place that has to know its serial.
 OTHERS = {
+    "SCES-50139": "the first WRC, or an early build of WRC II from July 2002, which has the same serial",
     "SCES-50935": "a European number that only some lists name",
     "SLPM-65284": "the Japanese edition",  # the reissue "Spike the Best" is the same disc and says SLPM-65284 as well
     "SLPM-65573": "the Japanese edition (Spike the Best)",

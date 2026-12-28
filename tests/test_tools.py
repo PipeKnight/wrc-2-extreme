@@ -87,7 +87,7 @@ class Discs(unittest.TestCase):
         return out.getvalue()
 
     def test_other_editions_are_refused_by_name(self):
-        for serial, kind in ((b"SLPM_652.84", "Japanese"), (b"SCES_509.35", "European"), (b"SCED_513.05", "demo")):
+        for serial, kind in ((b"SLPM_652.84", "Japanese"), (b"SCES_509.35", "European"), (b"SCES_501.39", "early build"), (b"SCED_513.05", "demo")):
             source = disc.Disc(self.image("edition.iso", sectors(serial)))
             with self.assertRaisesRegex(ValueError, f"found {serial.decode().replace('_', '-').replace('.', '')}, version 1.01: .*{kind}"):
                 disc.identify(source)

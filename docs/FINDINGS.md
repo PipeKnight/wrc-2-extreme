@@ -24,7 +24,9 @@ which does not prove that there is none; the setup names it if one turns up.
 
 [Hidden Palace](https://hiddenpalace.org/WRC_II:_Extreme_(Sep_2,_2002_prototype)) describes two builds from before the release, of 23 July and 2 September 2002. By its pages, Select during a stage opens a debug menu
 in both: end the race, damage, jump to checkpoints, in July also straight to each checkpoint. Both are said to need the workaround for late vector kicks. The pages say nothing about function names.
-I have neither build. **To check in the released program:** whether code of that menu is still there. It would shorten test drives. Nothing from an early build goes into this repository.
+The July build was looked at on 28 December 2026, for study only. It starts as `SCES_501.39`, the serial of the first WRC, so the setup refuses it by name. Its boot program is not packed and
+still has function names and debug data, which the released one has not. Neither they nor anything else from it is in this repository. I do not have the September build; if one has the released serial, the setup cannot
+tell it by name and only the log shows its sums. **To check in the released program:** whether code of that menu is still there. It would shorten test drives. Nothing from an early build goes into this repository.
 
 ## PCSX2 about WRC II Extreme
 

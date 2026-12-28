@@ -84,7 +84,7 @@ def identify(disc):
     fields = {k.upper(): v for k, v in re.findall(r"^\s*(\w+)\s*=\s*(\S+)", cnf, re.M)}
     if serial not in EDITIONS:
         raise ValueError(f"Expected {TITLE} {', '.join(EDITIONS)}; found {serial or program}, version {fields.get('VER', 'not named')}"
-                         + (f": {OTHERS[serial]}, which this port does not know yet" if serial in OTHERS else ""))
+                         + (f": {OTHERS[serial]}, which this port does not accept" if serial in OTHERS else ""))
     elf = disc.file_data(program)
     if elf[:4] != b"\x7fELF":
         raise ValueError(f"{program} is not an ELF program")
