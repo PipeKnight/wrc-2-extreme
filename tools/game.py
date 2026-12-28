@@ -15,6 +15,8 @@ OTHERS = {
     "SCED-51305": "a demo (press kit)",
     "SCED-51632": "a demo (special demo)",
 }
+# SHA-256 of boot programs that are not the game, though serial, version and files are the same. Only these are refused by their sum, never an unknown one.
+EARLY = {"fa784146371ad404c266a94704708a8be87c8405fe604f5d431d1b566677e4fb": "a preview build of September 2002"}
 PROGRAMS = {}  # SHA-256 of each boot program that this port was tested with -> its version. Empty: nothing has been tested yet
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
 IMAGES = {

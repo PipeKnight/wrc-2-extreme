@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import disc_report
-from game import EDITIONS, IMAGES, OTHERS, PROGRAMS, TITLE
+from game import EARLY, EDITIONS, IMAGES, OTHERS, PROGRAMS, TITLE
 
 # (stride, user data offset) in the order they are tried.
 LAYOUTS = ((2048, 0), (2352, 24), (2352, 16), (2336, 8), (2448, 24))
@@ -88,6 +88,8 @@ def identify(disc):
     elf = disc.file_data(program)
     if elf[:4] != b"\x7fELF":
         raise ValueError(f"{program} is not an ELF program")
+    if early := EARLY.get(hashlib.sha256(elf).hexdigest()):
+        raise ValueError(f"Expected {TITLE} as it was sold; this disc has the same serial {serial}, but it is {early}")
     return serial, program, elf, fields
 
 

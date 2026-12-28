@@ -116,6 +116,15 @@ class Discs(unittest.TestCase):
         path.write_bytes(b"no disc at all")
         self.assertIn("Disc report: 14 bytes", self.said(path))
 
+    def test_an_early_build_with_the_right_serial_is_refused(self):
+        elf = b"\x7fELF early" + bytes(90)
+        source = disc.Disc(self.image("early.iso", sectors(elf=elf)))
+        self.assertEqual(disc.identify(source)[0], "SCES-50934")  # an unknown program is no reason
+        with mock.patch.dict(disc.EARLY, {hashlib.sha256(elf).hexdigest(): "a test build"}), self.assertRaisesRegex(ValueError, "same serial SCES-50934, but it is a test build"):
+            disc.identify(source)
+        source.file.close()
+        self.assertFalse(set(disc.EARLY) & set(disc.PROGRAMS))
+
     def test_the_published_images_are_whole_sectors_of_known_editions(self):
         for sum, text in disc.IMAGES.items():
             self.assertRegex(sum, "^[0-9a-f]{40}$")
