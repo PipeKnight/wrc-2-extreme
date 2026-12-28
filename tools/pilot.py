@@ -70,12 +70,15 @@ RATE = 50
 
 
 class StagePath:
-    """The stage's own path: records of 32 bytes (x, y, z, 1.5, side vector), about 5 m apart, in metres."""
+    """The stage's own path: records of 32 bytes (x, y, z, w, side vector), about 5 m apart, in metres.
+    The descriptor's first word is 3 in WRC 3 and 8 in WRC II Extreme; w is 1.5 there and 0 here."""
+
+    KINDS = (3, 8)
 
     def __init__(self, guest, address, near, grip, brake, top):
         address = address or self.find(guest, near)
         kind, n, start = guest.read(address, "3I")
-        if kind != 3 or not 50 <= n <= 8000:
+        if kind not in self.KINDS or not 50 <= n <= 8000:
             raise SystemExit(f"No path descriptor at {address:#x}")
         raw = guest.read(start, f"{n * 8}f")
         self.address, self.n = address, n
@@ -97,11 +100,11 @@ class StagePath:
 
     @staticmethod
     def find(guest, near):
-        """The {3, count, pointer} descriptor of the path that passes closest to the car."""
+        """The {kind, count, pointer} descriptor of the path that passes closest to the car."""
         ram = guest.block(0, 32 << 20)
         best = None
         for at in range(0x100000, len(ram) - 16, 4):
-            if ram[at] != 3 or ram[at + 1] or ram[at + 2] or ram[at + 3]:
+            if ram[at] not in StagePath.KINDS or ram[at + 1] or ram[at + 2] or ram[at + 3]:
                 continue
             _, n, start = struct.unpack_from("<3I", ram, at)
             if not 50 <= n <= 8000 or start & 15 or not 0x100000 <= start < len(ram) - n * 32:
@@ -180,6 +183,7 @@ def main():
     p.add_argument("--car", type=lambda s: int(s, 0), help="address of the body matrix; follow the stage path")
     p.add_argument("--path", type=lambda s: int(s, 0), default=0, help="path descriptor; found by a scan without it")
     p.add_argument("--watch", action="store_true", help="with --car: only log the position, for replays")
+    p.add_argument("--go", type=int, default=0, help="with --car: only the throttle before this frame, while the start lights run")
     p.add_argument("--stop", type=int, default=1 << 60, help="from this frame on only --tap")
     p.add_argument("--tap", default="", help="FRAME:BUTTON:FRAMES,...")
     p.add_argument("--grip", type=float, default=5.0, help="sideways acceleration, m/s2")
@@ -201,7 +205,9 @@ def main():
             if a.watch and frame % 5 == 0:
                 x, y, z = guest.read(a.car + 48, "3f")
                 log.write(f"{frame} {x:.3f} {y:.3f} {z:.3f}\n")
-            if driver:
+            if driver and frame < a.go:
+                pad = CROSS, 128
+            elif driver:
                 pad = driver.drive(frame) if frame < a.stop else (0, 128)
             else:
                 pad = mask(a.hold), next((v for f, v in reversed(steer) if frame >= f), 128)

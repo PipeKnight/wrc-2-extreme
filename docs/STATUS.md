@@ -1,5 +1,21 @@
 # WRC II Extreme — status
 
+## 2026-12-28 · Menu, and driving in the first stage
+
+Software renderer, from power-on with a blank card, pad input only. No start address was missed in any run.
+
+- **Without input:** legal text, title, language choice, opening film, main menu at about frame 7,800. 8,000 frames without a crash.
+- **Into a stage:** Start every 300 frames from 400 to 1900, then Cross every 200 frames from 2200 to 3200. That passes the title and the language choice (English) and picks Quick Race: Cyprus, Platres/Kato Amiantos.
+  Start lights, the views around the car, the cockpit, pace notes and the clock draw. The clock starts between frames 3,750 and 3,850, depending on the presses.
+- **The car obeys.** Cross held: 61 mph, then it rolls in the first bend. With the test driver it stayed on the road for the first 591 m, at most about 2.5 m from the middle at the moments looked at.
+- **Road and car in memory:** WRC 3's form with type 8 instead of 3: 1,038 points, 5,133 m on the level. The body matrix is at `0x1D3BE70` in this stage; whether it is there in others is not known. Forward is minus z.
+- **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Compiled and interpreted vector programs give the same pictures there, bit for bit.
+- **Boxes at the edges** (times, start lights, a grid) run off the picture. The game draws them from column 0 and to column 512 itself; nothing readable is lost.
+- **The picture is dim.** The last copy does not change it, and the one sky pixel that was followed has its texture's own colour. There is no comparison with a console.
+- **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. Open: whether a console does the same. Nobody has listened to it.
+- **The clock gains 19 ms a frame,** as in WRC 3, so it runs 5 % slow against 50 Hz. The cause in the program was not looked up here.
+- **Speed:** not measured. The first run in a stage is slow because about 100 vector programs are compiled once.
+
 ## 2026-12-28 · First build and first boot
 
 **It builds and boots.** Without a button pressed, 1,500 frames show Sony's "Presents" text and then the film with the logo of Evolution Studios, both complete and in the right colours. The run ended at its
