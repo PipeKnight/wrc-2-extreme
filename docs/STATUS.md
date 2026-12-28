@@ -1,5 +1,21 @@
 # WRC II Extreme — status
 
+## 2026-12-28 · The disc is here
+
+**The image is the published one**: `SCES-50934` 1.00, PAL, volume `WRC2`, 4,175,036,416 bytes, SHA-1 `710393806b842f88ab9391ab35b163e821513b46`, the same as Redump 4577. 21 files, none cut off.
+
+**The boot program is packed**, as in WRC 3 and unlike the first WRC: 510,768 bytes, one segment at `0x00400000`, entry `0x00400008`, eight returns in the whole file. SHA-256
+`ada42ff42b2f0a6fa9ab8e454ba9c8de52af77cebade31033ec6be47a329ffba`. So the setup of WRC 3 is the right one: translate the loader, then the game from memory.
+
+**Drivers.** The studio's own are three here, `IOP_DVD.IRX`, `IOP_SND.IRX` and `IOP_IPU.IRX`. There are also network drivers (`INET`, `AN986` and others) and `LGDEV.IRX`.
+
+**Symbols.** These three modules still have function names and debug data: 50 functions in `IOP_DVD`, 116 in `IOP_SND`, 11 in `IOP_IPU`. The sound driver gets cars, wheels and camera
+from the main program, so its types may help to find the car in memory. Sony's modules have no function names.
+
+**The archive.** `WRC/DATA/DVD.BIN` lists the 2,174 files of `DVD.DAT` (4.17 GB): count, 31415, 27183, then offset, size and name hash for each file, rising by hash; one word is left over. The files
+join without gap or overlap and are not aligned to sectors. My port of the first WRC solved the hash; the two constants belong to it. Confirmed here: seven file names from the modules are in the table, and
+`ioprp254.img` found that way has the size of the same file on the disc. The port does not need this; the game reads the archive itself.
+
 ## 2026-12-28 · Skeleton, without a disc
 
 **Nothing of the game has run.** No image was here. Nothing below says anything about how the game behaves.

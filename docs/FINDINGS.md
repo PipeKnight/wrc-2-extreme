@@ -20,6 +20,12 @@ Redump has five: Europe (4577), Japan (43787, version 1.02) and the demos 92316,
 languages, and another game claims the number. So it is probably a mistake in lists or a number that was never used, not another set of languages. Nobody has shown a disc,
 which does not prove that there is none; the setup names it if one turns up.
 
+## Early builds
+
+[Hidden Palace](https://hiddenpalace.org/WRC_II:_Extreme_(Sep_2,_2002_prototype)) describes two builds from before the release, of 23 July and 2 September 2002. By its pages, Select during a stage opens a debug menu
+in both: end the race, damage, jump to checkpoints, in July also straight to each checkpoint. Both are said to need the workaround for late vector kicks. The pages say nothing about function names.
+I have neither build. **To check in the released program:** whether code of that menu is still there. It would shorten test drives. Nothing from an early build goes into this repository.
+
 ## PCSX2 about WRC II Extreme
 
 The entry for `SCES-50934` calls the game playable. It and those of the Japanese discs list three things: the workaround for late vector kicks, without which polygons are torn, and
