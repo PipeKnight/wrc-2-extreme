@@ -15,7 +15,8 @@ A build with the patch starts with the same pictures as before (1,500 frames). T
 
 A quick race shows the car in the same shape and size at 4:3 and 16:9; 16:9 shows more at the sides. Not tried: a window resized by the player, Windows and a Mac.
 
-**First run on the graphics card.** The start of the Cyprus stage, frames 3450-4400 at 1x: no errors, no visible faults in 19 pictures. Not yet compared with the software renderer value by value. **Speed:** only about 19 pictures a second while
+**First run on the graphics card.** The start of the Cyprus stage, frames 3450-4400 at 1x: no errors, no visible faults in 19 pictures. Compared with the software renderer in ten of the pictures: 7 to 19 % of the values differ,
+by 0.1 to 0.3 of 255 on average; at most 0.1 % differ by more than 8. **Speed:** only about 19 pictures a second while
 driving, on slow shared cores, without a measurement worth the name. The build says that the programs of the first vector unit are unknown and stay interpreted; that is the first thing to look at.
 
 The second entry sets what is shown on the screen while driving; "OSD Off" hides the clock and the dial.
