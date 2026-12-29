@@ -17,10 +17,13 @@
   transfer between the units and threads 3.1, graphics driver 1.6, first vector unit 1.2, I/O processor and sound 0.9, the rest 5.0. The largest single copy hands each picture's data to the card (3.7).
 - **Five patches that save processor time** (`vu1-processor-cleanup`, `vif-quick-commands`, `page-shifts`, `masked-unpack`, `iop-held-blocks`), the same files as in my port of the first WRC. Software renderer, 900 pictures of each drive: the
   same cycles and sound, 54 of 54 pictures the same. Without drawing, 2.6 % fewer instructions in all three. How much they gain with the card was measured only in the first WRC, about 3 ms a picture; here not yet. `vu1-cleanup-test-madd`
-  corrects the expectation of one test. The package check passes with all of them on Linux.
+  corrects the expectation of one test. The package check passes with all of them on Linux and Windows.
+- **Planned against the largest copy:** writing a picture's data straight into memory that the card fetches it from. `ps2frameplacetest` tries only that memory, 24 times 4.8 MB: no word wrong and no device error on an NVIDIA card with Vulkan,
+  on a software card with Vulkan, and on a software card with Direct3D 12 through Wine. Windows itself and macOS not yet. The game does not use it yet.
 - **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
 - **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
-  itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it; Windows only, not run yet.
+  itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it and passed on
+  GitHub's Windows machine (commit 4e6b0ed). A real editor was not tried.
 - **Progress while the game is translated:** the setup looked for the files in the wrong folder and stayed silent during its longest step. Corrected after my WRC 3 and WRC 4 ports; not yet seen in a setup with the real disc.
 
 ## 2026-12-30 · Custom rally, custom championship and car setup on the memory card
