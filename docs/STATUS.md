@@ -7,7 +7,8 @@ the stage. The autopilot drove the 6,016 m on asphalt, at most 3.4 m off the pat
 results, and the save of a championship.
 "Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
 Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu". Select opens another menu with
-"continue", "reset car to track" and "retire". Retiring shows the table of splits without the player's times and then the replay, which repeats until its own menu is used.
+"continue", "reset car to track" and "retire". Retiring shows the table of splits without the player's times and then the replay, which repeats until its own menu is used. After it come the stage results, the standings of
+the first and the last day (the player is out of the rally) and the page "WRC: Save" with "Save & continue". It asks for a name and does not take an empty one.
 
 ## 2026-12-29 · The game's own 16:9 option
 
