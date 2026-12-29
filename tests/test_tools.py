@@ -200,6 +200,21 @@ class Program(unittest.TestCase):
         self.assertEqual(found["1_0_0960.bin"], (bytes(code) + idle * 10).ljust(16384, b"\0"))
         self.assertEqual(list(vectors.images(b"")), [])
 
+    def test_calls_by_hand_and_variants_of_a_tail_are_found(self):
+        import vectors
+        idle, end = (struct.pack("<II", 0x8000033C, 0x2FF | up) for up in (0, 1 << 30))
+        number = lambda place, up=0, other=0: struct.pack("<II", 8 << 25 | 15 << 16 | other << 11 | place, 0x2FF | up)
+        code = bytearray(idle * 60)
+        for place, one in ((10, number(13)), (20, number(19)), (22, number(31)), (30, number(33, 1 << 31)), (40, number(43, other=2)), (55, number(62)), (58, end)):
+            code[place * 8:place * 8 + 8] = one
+        self.assertEqual(vectors.starts(0, bytes(code)), [0, 13 * 8])  # behind it, too far, no instruction, added to a register, outside
+        load = lambda at, code: struct.pack("<I", 0x4A000000 | len(code) // 8 << 16 | at) + code
+        tail = idle * 4 + end + idle * 15
+        for first, count in ((40, 7), (39, 4)):  # two starts in each; where the second ends with the first, both together hold three more
+            found = dict(vectors.images(bytes(4) + load(0, bytes(code)) + bytes(4) + load(first, tail)))
+            self.assertEqual(len(found), count, sorted(found))
+        self.assertIn(bytes(code[:320]) + tail + bytes(16384 - 480), dict(vectors.images(bytes(4) + load(0, bytes(code)) + bytes(4) + load(40, tail))).values())
+
 
 class Player(unittest.TestCase):
     def test_every_launcher_argument_is_known_to_both_entry_points(self):

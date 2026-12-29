@@ -2,7 +2,8 @@
 
 The boot program is packed, so nothing of this can be read from the disc. Once the game has unpacked itself, its vector code lies in memory as the
 upload commands (VIF MPG) that it later sends to the vector unit. A program can start at the head of an uploaded module and behind every end, jump
-and call: there the game goes on with the next start command, enters through a table of jumps, or comes back from a routine. Places that only a branch
+and call: there the game goes on with the next start command, enters through a table of jumps, or comes back from a routine. Some calls are made by
+hand: the program puts the number of a place just ahead into a register and branches; the routine comes back to that place. Places that only a branch
 of the same program reaches are part of that program. No address is written down here, so other versions of the disc work as well.
 
 From my port of the first WRC (fb749e0); the method is the one of my TOCA Race Driver ports."""
@@ -10,6 +11,8 @@ import struct
 
 MEMORY = 16384  # bytes of code memory of vector unit 1
 JUMPS = (0x20, 0x21, 0x24, 0x25)  # B, BAL, JR, JALR
+IADDIU = 8
+AHEAD = 8  # instructions between such a number and its place, at most; three in this game
 
 
 def upload(program, at):
@@ -53,15 +56,22 @@ def starts(start, code):
         jump = not up >> 31 and low >> 25 in JUMPS  # with bit 31 the lower half is a number
         if (jump or up >> 30 & 1) and (i + 2) * 8 < len(code):  # behind the instruction that still runs
             found.add(start + (i + 2) * 8)
+        if not up >> 31 and low >> 25 == IADDIU and not low >> 11 & 31:  # a number into a register: the place where a routine comes back?
+            place = ((low >> 21 & 15) << 11 | low & 0x7FF) * 8
+            if 0 < place - start - i * 8 <= AHEAD * 8 and place < start + len(code):
+                found.add(place)
     return sorted(found)
 
 
 def images(program):
     """Name and content of a file for each start: the code memory with the module in it, as the runner takes them from PS2_VU_PREPARE.
 
-    This game keeps shared routines in a module that ends exactly where the others begin. It stays loaded and each side jumps into the other, so
-    every pair of them is one image."""
+    A short module that ends exactly where a longer one ends is a variant of its tail: loaded over it, both together are one more module. The game also
+    keeps shared routines in a module that ends exactly where the others begin. It stays loaded and each side jumps into the other, so every pair of
+    them is one image."""
     found = list(modules(program))
+    found += [(start, code[:tail - start] + variant) for start, code in found for tail, variant in found
+              if start < tail and start + len(code) == tail + len(variant)]
     for number, (start, code) in enumerate(found):
         below = [other for other in found if other[0] + len(other[1]) == start]
         for pair, (low, shared) in enumerate(below or [(start, b"")]):
