@@ -137,10 +137,22 @@ def main():
         code, _, lines, _ = start([*command, "--prepare"])
         if code or "Using the verified build" not in lines:
             faults.append("the finished build was not used again")
-        env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
-        code = subprocess.run([*command, "--direct", "--api", "software", "--frames", "100"], env=env, timeout=600).returncode
-        if code:
-            faults.append(f"the game ended with {code}")
+        unseen = {"SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
+        ways = [("without a screen", unseen, ["--api", "software"])]
+        if sys.platform == "darwin":  # SDL has no Metal window without a screen; the usual start in a real window is only tried and shown
+            ways = [("without a screen", unseen, ["--api", "software", "--presentation", "sdl"]), ("in a window", {"SDL_AUDIODRIVER": "dummy"}, [])]
+        for number, (way, extra, options) in enumerate(ways):
+            try:
+                code = subprocess.run([*command, "--direct", "--frames", "100", *options], env={**os.environ, **extra}, timeout=300).returncode
+            except subprocess.TimeoutExpired:
+                code = "none, stopped after 300 s"
+            print(f"The game {way}: exit {code}", flush=True)
+            logs = sorted((data / "logs").glob("*.log"), key=lambda f: f.stat().st_mtime)
+            if (code or number) and logs:
+                text = logs[-1].read_text(errors="replace").splitlines()
+                print("\n".join([line for line in text if line.startswith(("[gpu]", "[gs]", "[window]", "[crash]"))][:15] + (text[-40:] if code else [])), flush=True)
+            if code and not number:
+                faults.append(f"the game ended with {code}")
         rest = [str(f.relative_to(data)) for f in data.glob("cache/setup/*") if f.name.startswith("tmp")] + [str(f.relative_to(data)) for f in data.glob("cache/setup/*/tmp*")]
         if rest or len([f for f in data.glob("cache/setup/*") if re.fullmatch("[0-9a-f]{20}", f.name)]) != 1:
             faults.append(f"left on the disk: {rest or 'more than one build'}")
