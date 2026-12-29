@@ -3,8 +3,9 @@
 ## 2026-12-29 · The championship's first stage, driven to the finish
 
 The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
-the stage. The autopilot drove the 6,016 m on asphalt, at most 3.4 m off the path, in 5:26.04 (professional; last of 21). The five splits add up to that time. No missed start address in 19,000 frames. **Not yet seen:** what follows the
-results, and the save of a championship.
+the stage. The autopilot drove the 6,016 m on asphalt, at most 3.4 m off the path, in 5:26.04 (professional; last of 21). The five splits add up to that time. No missed start address in 19,000 frames. After the replay come the stage
+results (21st, 2:17.06 behind the best time of 3:08.98, which is exact), the standings and stage 2, Pont de Clans/Villars-sur-Var, 14.30 km, which starts without faults; it was not driven. Between the two stages the game offers neither the
+service area nor a save. **Not yet seen:** the save after a finished day, and a saved championship loaded again.
 "Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
 Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu". Select opens another menu with
 "continue", "reset car to track" and "retire". Retiring shows the table of splits without the player's times and then the replay, which repeats until its own menu is used. After it come the stage results, the standings of
