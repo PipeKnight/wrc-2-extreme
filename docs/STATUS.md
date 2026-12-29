@@ -5,11 +5,15 @@
 The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
 the stage. The autopilot drove the 6,016 m on asphalt, at most 3.4 m off the path, in 5:26.04 (professional; last of 21). The five splits add up to that time. No missed start address in 19,000 frames. After the replay come the stage
 results (21st, 2:17.06 behind the best time of 3:08.98, which is exact), the standings and stage 2, Pont de Clans/Villars-sur-Var, 14.30 km, which starts without faults; it was not driven. Between the two stages the game offers neither the
-service area nor a save. **Not yet seen:** the save after a finished day, and a saved championship loaded again.
+service area nor a save. **Not yet seen:** whether the save page also comes after a
+finished day.
 "Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
 Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu". Select opens another menu with
 "continue", "reset car to track" and "retire". Retiring shows the table of splits without the player's times and then the replay, which repeats until its own menu is used. After it come the stage results, the standings of
 the first and the last day (the player is out of the rally) and the page "WRC: Save" with "Save & continue". It asks for a name and does not take an empty one.
+
+**A championship is saved and loaded again.** With the name "Y" the page says "Save complete", and the championship goes on with the points after round 1 and the Swedish Rally up to its service area. After a start from power-on with that card,
+the setup page of the championship lists the save (Professional, Monaco, stage 6), loads it and shows the same points and the same rally.
 
 ## 2026-12-29 · The game's own 16:9 option
 
@@ -57,7 +61,6 @@ After a stage, the replay's own menu (Select) offers to save it. On a blank card
   card the volume is still at eight.
 - **Black in the replay:** for about 15 frames, while the car drives over a camera that lies on the road, only the text line is seen. The game sends far fewer shapes in these frames than usual, so it is probably its own; not compared
   with a console.
-- **Not yet seen:** a saved championship.
 - **Quick Race picks its stage itself:** Cyprus from power-on, Australia, Langley Park, when started again after it. Australia is bright, with a sunny sky.
 
 ## 2026-12-29 · Menus, and four more rallies
