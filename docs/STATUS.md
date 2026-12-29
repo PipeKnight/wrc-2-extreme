@@ -13,10 +13,24 @@
 | Monaco | 34.2 / 21.8 | 41.2 / 20.0 | 24.9 / 14.2 | 31.6 / 16.4 |
 
   **Too slow for two slow cores.** All threads together take 40 to 43 ms of processor time a picture in Cyprus and Monaco at 1x, which is all that two cores have at 50 pictures. No single thread is the limit there.
+- **Where the time goes:** Monaco at 1x with the card, before the patches below, 44.5 ms a picture: copying and clearing memory 10.5, programs of the second vector unit 7.4, drawing commands 5.9, the game's own code 4.9, tile lists 4.0, data
+  transfer between the units and threads 3.1, graphics driver 1.6, first vector unit 1.2, I/O processor and sound 0.9, the rest 5.0. The largest single copy hands each picture's data to the card (3.7).
+- **Five patches that save processor time** (`vu1-processor-cleanup`, `vif-quick-commands`, `page-shifts`, `masked-unpack`, `iop-held-blocks`), the same files as in my port of the first WRC. Software renderer, 900 pictures of each drive: the
+  same cycles and sound, 54 of 54 pictures the same. Without drawing, 2.6 % fewer instructions in all three. How much they gain with the card was measured only in the first WRC, about 3 ms a picture; here not yet. `vu1-cleanup-test-madd`
+  corrects the expectation of one test. The package check passes with all of them on Linux.
 - **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
 - **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
   itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it; Windows only, not run yet.
 - **Progress while the game is translated:** the setup looked for the files in the wrong folder and stayed silent during its longest step. Corrected after my WRC 3 and WRC 4 ports; not yet seen in a setup with the real disc.
+
+## 2026-12-30 · Custom rally, custom championship and car setup on the memory card
+
+From power-on, software renderer, on a card that already held a championship. No missed start address.
+
+- **Custom rally** (one stage in Monaco) and **custom championship** (Monaco, Sweden): saved under a name with "Save complete". After another start from power-on both are listed, load with "Load complete" and show the same content. Neither was
+  driven after loading.
+- **Car setup** of the service area: saved, and listed under its name after a restart. Whether loading brings a changed value back is not shown yet; the saved values were the usual ones.
+- On an empty card the game asks to format it first.
 
 ## 2026-12-29 · The setup for players builds the game on Linux
 
