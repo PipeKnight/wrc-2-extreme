@@ -16,12 +16,17 @@ AHEAD = 8  # instructions between such a number and its place, at most; three in
 
 
 def upload(program, at):
-    """Where the upload command at this offset puts its code, the code's offset and its size; None if there is no such command."""
+    """Where the upload command at this offset puts its code, the code's offset and its size; None if there is no such command.
+
+    No instruction has a command's number in the top byte of its upper half. Where one stands there, the first "command" was data, and it must not
+    swallow the real one inside."""
     if at + 4 > len(program):
         return None
     word, = struct.unpack_from("<I", program, at)
     size, to = (word >> 16 & 255 or 256) * 8, (word & 0xFFFF) * 8
-    return (to, at + 4, size) if word >> 24 & 127 == 0x4A and to + size <= MEMORY and at + 4 + size <= len(program) else None
+    if word >> 24 & 127 != 0x4A or to + size > MEMORY or at + 4 + size > len(program):
+        return None
+    return None if any(top & 127 == 0x4A for top in program[at + 11:at + 4 + size:8]) else (to, at + 4, size)
 
 
 def looks_like_code(code):
@@ -66,12 +71,9 @@ def starts(start, code):
 def images(program):
     """Name and content of a file for each start: the code memory with the module in it, as the runner takes them from PS2_VU_PREPARE.
 
-    A short module that ends exactly where a longer one ends is a variant of its tail: loaded over it, both together are one more module. The game also
-    keeps shared routines in a module that ends exactly where the others begin. It stays loaded and each side jumps into the other, so every pair of
-    them is one image."""
+    This game keeps shared routines in a module that ends exactly where the others begin. It stays loaded and each side jumps into the other, so
+    every pair of them is one image."""
     found = list(modules(program))
-    found += [(start, code[:tail - start] + variant) for start, code in found for tail, variant in found
-              if start < tail and start + len(code) == tail + len(variant)]
     for number, (start, code) in enumerate(found):
         below = [other for other in found if other[0] + len(other[1]) == start]
         for pair, (low, shared) in enumerate(below or [(start, b"")]):
