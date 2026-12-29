@@ -20,7 +20,10 @@ import tempfile
 TOOLS = Path(__file__).resolve().parent
 SPLIT, SIZE, FRAMES = 0x800, 4096, 60
 FIRST = bytes.fromhex("000000000000004a")  # NOP, MPG: 256 instructions to address 0
-BLOCKS = {}  # SHA-256 of the 4 KiB block -> file names (program key, start). This game's block is not known yet, so its programs are interpreted
+BLOCKS = {  # SHA-256 of the 4 KiB block -> file names (program key, start)
+    "16e0593a26ccb33913cda8b318efc46f04d1a43ca8120f86065b710413d0916c":  # the same block as in WRC 3 and WRC 4
+        ("269B6F81E760F05A_02A8", "F828A0A2A94ED26A_0580", "748DC0ED46D04707_05B8"),
+}
 
 
 def ready(folder):
