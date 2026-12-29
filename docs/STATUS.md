@@ -5,7 +5,8 @@
 The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
 the stage. The autopilot drove 3,054 of 6,016 m on asphalt, at most a few metres off the path; the first split time appeared. Then the time limit of the run ended it, so the finish and the save of a championship are not yet seen.
 "Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
-Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu", and no way to retire.
+Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu". Select opens another menu with
+"continue", "reset car to track" and "retire".
 
 ## 2026-12-29 · The game's own 16:9 option
 
@@ -25,7 +26,11 @@ A quick race shows the car in the same shape and size at 4:3 and 16:9; 16:9 show
 **First run on the graphics card.** The start of the Cyprus stage, frames 3450-4400 at 1x: no errors, no visible faults in 19 pictures. Compared with the software renderer in ten of the pictures: 7 to 19 % of the values differ,
 by 0.1 to 0.3 of 255 on average; at most 0.1 % differ by more than 8. **Speed:** only about 19 pictures a second while
 driving, on slow shared cores, without a measurement worth the name. The programs of the first vector unit were still interpreted. They are the
-same block as in WRC 3 and WRC 4 and are now compiled in: 1,053,956 calls in 450 frames of the stage's start, none interpreted, same pictures. A short run in software took as long as before; where the time goes is still to be measured.
+same block as in WRC 3 and WRC 4 and are now compiled in: 1,053,956 calls in 450 frames of the stage's start, none interpreted, same pictures. A short run in software took as long as before.
+On the card, one run each on slow shared cores under heavy load, the emulation thread needed 29 ms a frame before the start instead of 37 (frames 3540-3780).
+
+**All runs before this one used slow code.** The runner first translates the game without optimisation and is meant to replace that later. In these test runs that never happened, so the figures above are too bad. `tools/probe.py` now asks
+for the normal level from the start, as the setup for players does. The speed has to be measured again.
 
 The second entry sets what is shown on the screen while driving; "OSD Off" hides the clock and the dial.
 

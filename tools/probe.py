@@ -43,10 +43,11 @@ def main():
     if a.card:
         shutil.copyfile(a.card, card)
     # Loaded code compiles into this per-game cache. Drained at exit so a second run is warm.
+    # Translated once at the normal level, as the setup does; the quick first translation is slower code and would stay.
     cache = game / "live"
     cache.mkdir(exist_ok=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
-    env.update(PS2_EE_LIVE=str(cache), PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_EE_LIVE_JOBS="2",
+    env.update(PS2_EE_LIVE=str(cache), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_EE_LIVE_JOBS="2",
                PS2_VU_CXX="clang++", PS2_VU_INTERPRET="1", PS2_LANGUAGE="1",
                PS2_VU_DEFER_XGKICK="1")
     if a.soft:
