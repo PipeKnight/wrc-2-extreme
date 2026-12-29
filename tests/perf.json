@@ -1,0 +1,28 @@
+{
+ "name": "wrc-2-extreme",
+ "program": "SCES_509.34",
+ "image": "local/disc.iso",
+ "scenes": {
+  "cyprus": {
+   "state": "local/qa/perf-cyprus/checkpoint.state",
+   "first": 4000,
+   "inputs": "tests/perf-cyprus.inputs",
+   "every": 250,
+   "reference": "local/qa/stage-a/SHA256SUMS"
+  },
+  "sweden": {
+   "state": "local/qa/perf-sweden/checkpoint.state",
+   "first": 5400,
+   "inputs": "tests/perf-sweden.inputs",
+   "every": 100,
+   "reference": "local/qa/ttd-1/SHA256SUMS"
+  },
+  "monaco": {
+   "state": "local/qa/perf-monaco/checkpoint.state",
+   "first": 8200,
+   "inputs": "tests/perf-monaco.inputs",
+   "every": 100,
+   "reference": "local/qa/leg1/SHA256SUMS"
+  }
+ }
+}
