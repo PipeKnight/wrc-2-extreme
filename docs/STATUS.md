@@ -29,7 +29,7 @@ From power-on, software renderer, on a card that already held a championship. No
 
 - **Custom rally** (one stage in Monaco) and **custom championship** (Monaco, Sweden): saved under a name with "Save complete". After another start from power-on both are listed, load with "Load complete" and show the same content. Neither was
   driven after loading.
-- **Car setup** of the service area: saved, and listed under its name after a restart. Whether loading brings a changed value back is not shown yet; the saved values were the usual ones.
+- **Car setup** of the service area: the brakes changed from hard to soft, saved as the second file. After another start from power-on they are hard again; loading the file takes 30 seconds of the service time and makes them soft.
 - On an empty card the game asks to format it first.
 
 ## 2026-12-29 · The setup for players builds the game on Linux
@@ -69,7 +69,7 @@ the stage. The autopilot drove the 6,016 m on asphalt, at most 3.4 m off the pat
 results (21st, 2:17.06 behind the best time of 3:08.98, which is exact), the standings and stage 2, Pont de Clans/Villars-sur-Var, 14.30 km, which starts without faults; it was not driven. Between the two stages the game offers neither the
 service area nor a save. **Not yet seen:** whether the save page also comes after a
 finished day.
-"Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
+"Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was tried later (30 December).
 Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu". Select opens another menu with
 "continue", "reset car to track" and "retire". Retiring shows the table of splits without the player's times and then the replay, which repeats until its own menu is used. After it come the stage results, the standings of
 the first and the last day (the player is out of the rally) and the page "WRC: Save" with "Save & continue". It asks for a name and does not take an empty one.
