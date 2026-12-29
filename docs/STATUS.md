@@ -1,5 +1,13 @@
 # WRC II Extreme — status
 
+## 2026-12-29 · Saving a replay
+
+After a stage, the replay's own menu (Select) offers to save it. On a blank card the game asks for a name, sees that the card is not formatted, asks twice (the second time with NO as the preset answer), formats it, creates its save
+`BESCES-50934WRC` with five replay slots and goes back to the replay. The runner writes the card file. After a start from power-on with that card, the game reads it at the language choice, and Archives lists the replay under its name.
+
+- **Not yet seen:** the saved replay playing, saved settings, a saved championship.
+- **Quick Race picks its stage itself:** Cyprus from power-on, Australia, Langley Park, when started again after it. Australia is bright, with a sunny sky.
+
 ## 2026-12-29 · Menus, and four more rallies
 
 Software renderer, from a state in the main menu, pad input only, no missed start address.
@@ -12,7 +20,7 @@ Software renderer, from a state in the main menu, pad input only, no missed star
 - **Stages with an R** behind their name run against the path in memory. The test driver now turns the path when the car faces the other way. Driven the wrong way, the game warns and puts the car back on the road.
 - **The car** is found through a pointer, `[0x28BD54] + 0x60`, then `+ 0x20`, in Cyprus and in these three stages. No address has to be searched for a new stage.
 - **Two runs at once** that compile vector programs into the same folder disturbed each other: the compiler stopped without a message in one. The same run alone finished cleanly. Not looked into further; a player runs one game.
-- **Saving:** a changed volume stays until the game ends, but leaving the options does not offer to save. Where the game saves is still to be found.
+- **Saving:** a changed volume stays until the game ends, but with a blank card, leaving the options does not offer to save.
 
 ## 2026-12-28 · The loud sound comes from the game's own volumes
 
