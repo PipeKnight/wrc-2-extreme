@@ -144,3 +144,9 @@ start-hint.patch
 slow-seconds.patch
 game-format-wrc2.patch
 vu1-prepare-programs.patch
+vu1-processor-cleanup.patch
+vif-quick-commands.patch
+page-shifts.patch
+masked-unpack.patch
+iop-held-blocks.patch
+vu1-cleanup-test-madd.patch
