@@ -1,9 +1,10 @@
 # WRC II Extreme — status
 
-## 2026-12-29 · The championship's first stage, driven halfway
+## 2026-12-29 · The championship's first stage, driven to the finish
 
 The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
-the stage. The autopilot drove 3,054 of 6,016 m on asphalt, at most a few metres off the path; the first split time appeared. Then the time limit of the run ended it, so the finish and the save of a championship are not yet seen.
+the stage. The autopilot drove the 6,016 m on asphalt, at most 3.4 m off the path, in 5:26.04 (professional; last of 21). The five splits add up to that time. No missed start address in 19,000 frames. **Not yet seen:** what follows the
+results, and the save of a championship.
 "Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
 Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu". Select opens another menu with
 "continue", "reset car to track" and "retire". Retiring shows the table of splits without the player's times and then the replay, which repeats until its own menu is used.
