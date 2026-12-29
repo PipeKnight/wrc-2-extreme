@@ -5,7 +5,10 @@
 After a stage, the replay's own menu (Select) offers to save it. On a blank card the game asks for a name, sees that the card is not formatted, asks twice (the second time with NO as the preset answer), formats it, creates its save
 `BESCES-50934WRC` with five replay slots and goes back to the replay. The runner writes the card file. After a start from power-on with that card, the game reads it at the language choice, and Archives lists the replay under its name.
 
-- **Not yet seen:** the saved replay playing, saved settings, a saved championship.
+- **Loading:** after the restart the replay loads ("Load complete"). It was not played after that.
+- **Settings:** a lower music volume was full again after a restart, although the card had a save. By the July build that is as intended: only the page that starts a stage saves changed settings, not the options. To be tested that way.
+- **Black in the replay:** for about 15 frames, while the car drives over a camera that lies on the road, only the text line is drawn. Being looked into.
+- **Not yet seen:** a saved championship.
 - **Quick Race picks its stage itself:** Cyprus from power-on, Australia, Langley Park, when started again after it. Australia is bright, with a sunny sky.
 
 ## 2026-12-29 · Menus, and four more rallies
