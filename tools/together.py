@@ -88,6 +88,19 @@ def watch(parent, command):
     sys.exit(status if status >= 0 else 128 - status)
 
 
+def end_with_job(wanted):
+    import ctypes
+    limits = (ctypes.c_uint32 * 36)()  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, 144 bytes in a 64-bit program
+    limits[4] = 0x2000 if wanted else 0  # LimitFlags: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    return ctypes.WinDLL("kernel32", use_last_error=True).SetInformationJobObject(_job, 9, limits, ctypes.sizeof(limits))
+
+
+def let_go():
+    """Call it when the game has ended by itself: an editor that the player opened from it with keys.ini belongs to the job too and stays open."""
+    if _job is not None:
+        end_with_job(False)
+
+
 def windows_job():
     """Windows ends everything in this job as soon as this process is gone, because nobody else holds the job."""
     global _job
@@ -97,9 +110,7 @@ def windows_job():
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateJobObjectW.restype = kernel.GetCurrentProcess.restype = ctypes.c_void_p
     _job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
-    limits = (ctypes.c_uint32 * 36)()  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, 144 bytes in a 64-bit program
-    limits[4] = 0x2000  # LimitFlags: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    if not (_job and kernel.SetInformationJobObject(_job, 9, limits, ctypes.sizeof(limits)) and
+    if not (_job and end_with_job(True) and
             kernel.AssignProcessToJobObject(_job, ctypes.c_void_p(kernel.GetCurrentProcess()))):
         print(f"The parts of the setup are not tied together (Windows error {ctypes.get_last_error()})", file=sys.stderr)
 

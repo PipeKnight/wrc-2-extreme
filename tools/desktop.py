@@ -233,7 +233,7 @@ def unpack(slot, command, compiler, jobs):
                 if time.monotonic() - started > 5400:
                     raise RuntimeError(f"Translating the game took too long; see {log}")
                 time.sleep(0.5)
-                files = [f.suffix for f in (slot / "ee").glob("work-*/*")]
+                files = [f.suffix for f in (slot / "ee").glob("work-*/src/*")]
                 done, total = files.count(".o"), files.count(".cpp")
                 if total > 20 and shown + 5 <= done <= total:
                     shown = done
@@ -507,6 +507,7 @@ def play(args, slot, info, image, compiler):
     print(f"Session log: {log}", flush=True)
     with playing(data, None if args.no_card else data / CARD), log.open("wb") as stream, shown(log):
         code = subprocess.run(command, env=env, cwd=data, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT).returncode
+    together.let_go()
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
 
