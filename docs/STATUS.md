@@ -1,13 +1,21 @@
 # WRC II Extreme — status
 
+## 2026-12-29 · The game's own 16:9 option
+
+By the retail code, the fifth entry of the visual options switches between 4:3 and 16:9. `patches/game-format-wrc2.patch` recognises the code that sets it, which has another form than in the later games. Its test on made-up memory
+passes with the patch and fails without it, and in a memory image of the running game it finds the value (0.75, at 0x2642C8). **Not yet done:** a build with the patch, the option switched in the game, a window.
+The second entry sets what is shown on the screen while driving; "OSD Off" hides the clock and the dial.
+
 ## 2026-12-29 · Saving a replay
 
 After a stage, the replay's own menu (Select) offers to save it. On a blank card the game asks for a name, sees that the card is not formatted, asks twice (the second time with NO as the preset answer), formats it, creates its save
 `BESCES-50934WRC` with five replay slots and goes back to the replay. The runner writes the card file. After a start from power-on with that card, the game reads it at the language choice, and Archives lists the replay under its name.
 
 - **Loading:** after the restart the replay loads ("Load complete"). It was not played after that.
-- **Settings:** a lower music volume was full again after a restart, although the card had a save. By the July build that is as intended: only the page that starts a stage saves changed settings, not the options. To be tested that way.
-- **Black in the replay:** for about 15 frames, while the car drives over a camera that lies on the road, only the text line is drawn. Being looked into.
+- **Settings:** a lower music volume was full again after a restart, although the card had a save. Leaving the options, a Quick Race started afterwards, and the time trial's menus up to the car setup all left the card
+  unchanged. In the July build one page of the menus, "GUIPageStage", asks for changed settings to be saved; it is probably the championship's. To be tested there.
+- **Black in the replay:** for about 15 frames, while the car drives over a camera that lies on the road, only the text line is seen. The game sends far fewer shapes in these frames than usual, so it is probably its own; not compared
+  with a console.
 - **Not yet seen:** a saved championship.
 - **Quick Race picks its stage itself:** Cyprus from power-on, Australia, Langley Park, when started again after it. Australia is bright, with a sunny sky.
 
