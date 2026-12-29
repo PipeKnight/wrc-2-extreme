@@ -1,10 +1,15 @@
 # WRC II Extreme Recomp
 
-The beginning of an independent port of WRC II Extreme (Evolution Studios, 2002) for PlayStation 2. The goal is a port like my
-[WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4): it compiles the game on your computer from your own disc.
+The beginning of an independent port of WRC II Extreme (Evolution Studios, 2002) for PlayStation 2, in Japan WRCⅡ EXTREME. The goal is a port like my
+[WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
 
-**Nothing has run yet, and there is nothing to download.** I had no image of the disc when I wrote this. What is here is the common structure of my
-WRC 3 port, the check of the disc, and notes about what has to be found out for this game. [Status](docs/STATUS.md) says what was checked.
+**There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on through the first stage of the championship, Turriers/Selonnet, to the finish, driven by my test driver without a
+window. A championship is saved on the memory card and goes on after a restart.
+
+- **Not tried yet:** the game on Windows and macOS, a second controller, listening to the sound, a person at the controller.
+- **Speed:** not measured on a quiet computer yet ([figures](docs/STATUS.md)).
+
+[Status](docs/STATUS.md) says what was checked.
 
 No game data is included, and none will be.
 
@@ -12,7 +17,7 @@ No game data is included, and none will be.
 
 | Disc | Edition | State |
 | --- | --- | --- |
-| `SCES-50934` 1.00 | Europe, original and Platinum | the target; not tried yet |
+| `SCES-50934` 1.00 | Europe, original and Platinum | accepted by its serial; runs through the first stage |
 | `SLPM-65284` 1.02 | Japan, WRCⅡ EXTREME by Spike. The reissue "Spike the Best" (`SLPM-65573` on the case) is the same disc and calls itself `SLPM-65284` | known from public lists; the setup names it and refuses it for now |
 | `SCES-50935` | probably no edition of its own, see [findings](docs/FINDINGS.md) | the same |
 | `SCED-51304`, `SCED-51305`, `SCED-51632` | demos | the same |
@@ -24,6 +29,12 @@ program, version, volume name and sums.
 python3 -B tools/disc.py IMAGE    # describe an image and say whether the setup would take it
 python3 -B -m unittest discover -s tests
 ```
+
+## Saving
+
+The game asks whether it may format a new memory card, and the answer NO is chosen first. Press left for YES, otherwise nothing is saved. It saves a championship after a rally, under "Save & continue", with a name of at least one letter.
+
+The game's own 16:9 picture is in its options under visual. This port follows the choice with the shape of its window.
 
 ## Documents
 
@@ -41,3 +52,12 @@ Images, the boot program, generated code, saves and captures stay under `local/`
 - [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged: the button
   layouts of controllers that SDL itself does not know, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
 - The projects in [docs/FINDINGS.md](docs/FINDINGS.md) for what they found out. No code of theirs is in here.
+- The player setup, the packaging, `tools/vectors.py` and most of `patches/` come from my other PS2 ports, first of all WRC 3 and [WRC: World Rally Championship](https://github.com/PipeKnight/wrc-1); the refusal of a second start comes
+  from TOCA Race Driver and Battle Gear 3.
+
+The setup downloads the rest to the player's computer; none of it is in this repository, and each part keeps its own licence: wgpu-native, SDL2 and on Windows the DirectX shader
+compiler; as build tools on Windows llvm-mingw, CMake, Ninja and Python, on Linux systems without any the packages listed in `tools/linux-sdk.explicit` from
+[conda-forge](https://conda-forge.org), installed with [micromamba](https://github.com/mamba-org/mamba). The AppImage starts with the MIT-licensed
+[runtime of the AppImage project](https://github.com/AppImage/type2-runtime).
+
+The icon is the game's official cover. It belongs to its owners and is not covered by the MIT licence ([details](packaging/ICON.md)).

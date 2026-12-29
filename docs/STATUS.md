@@ -1,5 +1,16 @@
 # WRC II Extreme — status
 
+## 2026-12-29 · The last three menus
+
+Software renderer, from a state in the main menu, 2,200 frames each, no missed start address.
+
+- **Extreme** opens "WRC Challenge" with Monaco, Cyprus, Sweden and Germany, each with a time to beat, then car and driver, and starts a stage of Monte Carlo against a countdown of 25 seconds. It was not driven.
+- **Custom Championship** opens its setup and its editor; rallies can be put into the list. None was started.
+- **Head to Head** says "Two controllers are required for split screen play" with one controller, as it should. A second controller has not been tried, so the split screen has not been seen.
+
+**Drawing packets, compared further.** `PS2_VU_DEFER_XGKICK` 1 against 0, software renderer, same start and frames. Car choice: 21 of 21 pictures the same. Snow before the start and the service area: all ten differ, by up to a
+quarter of the picture, and only 1 is right. With 0, streaks cross the snow and the crowd is missing, and in the service area smeared shapes cover the car and the background. No case was found where 1 draws worse.
+
 ## 2026-12-29 · The championship's first stage, driven to the finish
 
 The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
@@ -68,7 +79,7 @@ After a stage, the replay's own menu (Select) offers to save it. On a blank card
 Software renderer, from a state in the main menu, pad input only, no missed start address.
 
 - **Menus that open and draw:** WRC championship (difficulty, players, team, driver, flight over the globe, Monte Carlo, service area with its countdown), Custom Rally with its editor, Time Trial, Archives (best times), Global Options with
-  sound, control and visual. Not opened: head to head, Custom Championship, Extreme.
+  sound, control and visual. Head to Head, Custom Championship and Extreme: see above.
 - **Drawn and driven in Time Trial by the test driver,** 1,900 frames each after the start: Kenya, Orian R (1,088 m), United Kingdom, Crychan R (1,329 m), Sweden, Fredriksberg R (1,383 m). The car stayed within 3.6 m of the path.
   Dust, fog with rain, and snow look right in captures 100 frames apart. Monaco, Turriers/Selonnet, on asphalt starts; it was not driven.
 - **Sweden's snow is bright,** nearly white: one more sign that nothing dims the picture.
@@ -122,8 +133,8 @@ Software renderer, from power-on with a blank card, pad input only. No start add
 - **The car obeys.** Cross held: 61 mph, then it rolls in the first bend. With the test driver it stayed on the road for the first 591 m, at most about 2.5 m from the middle at the moments looked at.
 - **Road and car in memory:** WRC 3's form with type 8 instead of 3: 1,038 points, 5,133 m on the level. The body matrix is at `0x1D3BE70` in this stage; whether it is there in others is not known. Forward is minus z.
 - **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Away from those shapes both settings
-  give the same pixels: car and road in frames 3480 and 3500 do not differ. The first WRC needs 0, because it sends one shape twice as two layers; no such case was found here yet, but snow, the service area and the car choice were
-  not compared. Compiled and interpreted vector programs give the same pictures there, bit for bit.
+  give the same pixels: car and road in frames 3480 and 3500 do not differ. The first WRC needs 0, because it sends one shape twice as two layers; no such case was found here yet, also not in snow, the
+  service area and the car choice (compared later, see above). Compiled and interpreted vector programs give the same pictures there, bit for bit.
 - **Boxes at the edges** (times, start lights, a grid) run off the picture. The game draws them from column 0 and to column 512 itself; nothing readable is lost.
 - **The picture is dim:** the game's own look, see above.
 - **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. See above. Nobody has listened to it.
