@@ -5,6 +5,7 @@
 The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
 the stage. The autopilot drove 3,054 of 6,016 m on asphalt, at most a few metres off the path; the first split time appeared. Then the time limit of the run ended it, so the finish and the save of a championship are not yet seen.
 "Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
+Start in a stage pauses; the menu offers the options, "Continue" and "Exit to main menu", and no way to retire.
 
 ## 2026-12-29 · The game's own 16:9 option
 
@@ -35,7 +36,8 @@ After a stage, the replay's own menu (Select) offers to save it. On a blank card
 
 - **Loading:** after the restart the replay loads ("Load complete"). It was not played after that.
 - **Settings:** the game saves changed settings when a championship stage begins ("Stage Details", after the service area), and nowhere else that was tried: not on leaving the options, not at a Quick Race and not in the time trial's
-  menus. With the music volume at eight of ten, one byte of the save went from 255 to 204. In the July build one page of the menus asks for this. Not yet seen: the volume after a restart with that card.
+  menus. With the music volume at eight of ten, one byte of the save went from 255 to 204. In the July build one page of the menus asks for this. After a restart with that
+  card the volume is still at eight.
 - **Black in the replay:** for about 15 frames, while the car drives over a camera that lies on the road, only the text line is seen. The game sends far fewer shapes in these frames than usual, so it is probably its own; not compared
   with a console.
 - **Not yet seen:** a saved championship.
