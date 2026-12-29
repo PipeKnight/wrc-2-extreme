@@ -27,7 +27,7 @@ APP_ID = f"io.github.PipeKnight.{NAME}"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/vu0.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/vectors.py", "tools/vu0.py",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
@@ -53,6 +53,15 @@ def portable_installer(source):
     script = script[:script.index("function Write-EnvFiles")] + script[script.index("function Show-Version"):]
     script = "\n".join(line for line in script.splitlines() if not line.strip().startswith(
         ("Write-EnvFiles", "Show-Version 'bash'", "Show-Version 'busybox'", "Say 'Next:", "Say '  bash ")))
+    # The downloads take minutes on a slow line. Their lines move the launcher's bar, over all four tools; the setup in Python takes over behind them.
+    old = """Say "@app download $done $total\""""
+    new = ("$all = ($tools | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum; $before = 0; "
+           "foreach ($t in $tools) { if ($t.Name -eq $tool.Name) { break }; $before += $t.Size }; "
+           "Say ([string]::Format([Globalization.CultureInfo]::InvariantCulture, 'progress {0:0.00} Downloading build tools, {1:0} of {2:0} MB', "
+           "0.2 * ($before + $done) / $all, ($before + $done) / 1e6, $all / 1e6))")
+    if script.count(old) != 1:
+        raise RuntimeError("The runtime's tool installer has changed")
+    script = script.replace(old, new)
     if "bypass" in script.lower() or script.count("    @{ Name = '") != 4:
         raise RuntimeError("The runtime's tool installer has changed")
     return script + "\n"
@@ -134,12 +143,12 @@ def windows(stage, app, output):
     smoke(stage / "extracted" / program.name, stage)
     sys.path.insert(0, str(ROOT / "tests"))
     from test_tools import sectors
-    for gap in (0, 3000):  # on the real disc SYSTEM.CNF lies behind the big data file
-        made_up = stage / f"made up {gap}.iso"
-        made_up.write_bytes(b"".join(sectors(gap=gap)))
+    for serial, gap in ((serial, gap) for serial in EDITIONS for gap in (0, 3000)):  # on real discs SYSTEM.CNF can lie behind the big data file
+        made_up = stage / f"made up {serial} {gap}.iso"
+        made_up.write_bytes(b"".join(sectors(f"{serial[:4]}_{serial[5:8]}.{serial[8:]}".encode(), gap=gap)))
         found = subprocess.check_output([program, "--inspect-disc", "--disc", made_up], text=True).strip()
-        if found != next(iter(EDITIONS)):
-            raise RuntimeError(f"A made-up disc was not recognised: {found}")
+        if found != serial:
+            raise RuntimeError(f"A made-up disc was not recognised: {found} instead of {serial}")
     made_up.write_bytes(b"".join(sectors(b"SLUS_207.21", gap=3000)))
     check = subprocess.run([program, "--inspect-disc", "--disc", made_up], capture_output=True, text=True)
     if not check.returncode or "SLUS_207.21;1, version" not in check.stderr:

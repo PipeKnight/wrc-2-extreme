@@ -143,3 +143,4 @@ driving-keys.patch
 start-hint.patch
 slow-seconds.patch
 game-format-wrc2.patch
+vu1-prepare-programs.patch

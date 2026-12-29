@@ -17,7 +17,8 @@ OTHERS = {
 }
 # SHA-256 of boot programs that are not the game, though serial, version and files are the same. Only these are refused by their sum, never an unknown one.
 EARLY = {"fa784146371ad404c266a94704708a8be87c8405fe604f5d431d1b566677e4fb": "a preview build of September 2002"}
-PROGRAMS = {}  # SHA-256 of each boot program that this port was tested with -> its version. Empty: nothing has been tested yet
+# SHA-256 of each boot program that this port was tested with -> its version. Others are accepted as well; the log then says so.
+PROGRAMS = {"ada42ff42b2f0a6fa9ab8e454ba9c8de52af77cebade31033ec6be47a329ffba": "1.00 (SCES-50934)"}
 # SHA-1 of published whole images -> what they are. Only named in the log: an image with another sum is accepted all the same.
 IMAGES = {
     "710393806b842f88ab9391ab35b163e821513b46": "SCES-50934 version 1.00, Europe, 4175036416 bytes (redump.org/disc/4577)",
@@ -26,5 +27,5 @@ IMAGES = {
     "5860c092b6a1b1fd4f66cf5cf80687d82ce4aea2": "SCED-51305 version 1.00, demo, 1231323136 bytes (redump.org/disc/637)",
     "24bee9642890d06be71bb180bc85e69611f3004b": "SCED-51632 version 1.00, demo, 1236500480 bytes (redump.org/disc/15364)",
 }
-# From power-on with a blank card into a race: tests/NAME.route and the frame it ends at. None recorded yet.
+# From power-on with a blank card into a race: tests/NAME.route and the frame it ends at. None needed: the setup finds the vector programs in memory.
 ROUTES = {}

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 
@@ -32,7 +33,20 @@ def fetch(cache, name, url, expected):
             return target
         # A truncated SDK cache must not poison every subsequent --prepare.
         source = Path(tmp) / name
-        subprocess.run(["curl", "-fLsS", "--retry", "3", "-o", source, url], check=True)
+        # --speed-*: a connection that stands still counts as broken after a minute and is tried again.
+        command = ["curl", "-fLsS", "--retry", "3", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60", "-o", source, url]
+        said = 0
+        print(f"Downloading {name}", flush=True)
+        with subprocess.Popen(command) as load:
+            while load.poll() is None:
+                time.sleep(0.5)
+                size = source.stat().st_size if source.is_file() else 0
+                if size >= said + 2_000_000:
+                    said = size
+                    print(f"Downloading {name}, {size // 1_000_000} MB", flush=True)
+        if load.returncode:
+            raise RuntimeError(f"{name} could not be downloaded from {url.split('/')[2]} (curl error {load.returncode}). Check the internet connection and "
+                               "start the setup again; what arrived whole is kept")
         if hashlib.sha256(source.read_bytes()).hexdigest() != expected:
             raise RuntimeError(f"Incorrect SHA-256 for {source}")
         source.replace(target)

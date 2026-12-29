@@ -35,6 +35,29 @@ class Launcher {
     [DllImport("kernel32.dll")]
     static extern bool FreeConsole();
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateJobObject(IntPtr security, string name);
+
+    [DllImport("kernel32.dll")]
+    static extern bool SetInformationJobObject(IntPtr job, int kind, byte[] limits, uint size);
+
+    [DllImport("kernel32.dll")]
+    static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+    // Whoever ends this program ends only this one process. Windows then ends the installer, the setup or the game with it, because nobody else holds
+    // the job. Without that they would go on unseen, and the next start would wait for them.
+    static IntPtr together;
+    static void TieTogether() {
+        together = CreateJobObject(IntPtr.Zero, null);
+        var limits = new byte[144];  // JOBOBJECT_EXTENDED_LIMIT_INFORMATION of a 64-bit program
+        limits[17] = 0x20;  // LimitFlags at 16: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, 0x2000
+        if (together == IntPtr.Zero || !SetInformationJobObject(together, 9, limits, (uint)limits.Length) ||
+            !AssignProcessToJobObject(together, Process.GetCurrentProcess().Handle))
+            Console.Error.WriteLine("The parts of the setup are not tied together");
+    }
+
+    static string serial;  // of the accepted disc, set by WrongDisc
+
     // A quick look before anything is downloaded; tools/disc.py does the full check. Returns null for the right disc.
     static string WrongDisc(string path) {
         int[,] layouts = {{2048, 0}, {2352, 24}, {2352, 16}, {2336, 8}, {2448, 24}};
@@ -60,7 +83,11 @@ class Launcher {
                 }
                 if (config <= 0) return "This image has no SYSTEM.CNF, so it is not a complete PlayStation 2 game disc.";
                 string start = read(config);
-                if (Regex.IsMatch(start, @"BOOT2\s*=\s*cdrom0:\\?SCES_509\.34", RegexOptions.IgnoreCase)) return null;
+                Match game = Regex.Match(start, @"BOOT2\s*=\s*cdrom0:\\?(SCES_509\.34)", RegexOptions.IgnoreCase);
+                if (game.Success) {
+                    serial = game.Groups[1].Value.ToUpperInvariant().Replace('_', '-').Replace(".", "");
+                    return null;
+                }
                 // Name what is there: a report with this line tells which disc it was.
                 Match boot = Regex.Match(start, @"BOOT2\s*=\s*([\x21-\x7e]{1,60})"), version = Regex.Match(start, @"VER\s*=\s*([\x21-\x7e]{1,20})");
                 return "This disc starts " + (boot.Success ? boot.Groups[1].Value : "no PlayStation 2 program") + ", version " +
@@ -123,7 +150,7 @@ class Launcher {
             } catch (AbandonedMutexException) {}
             try {
                 return Run(powershell, new List<string> {"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
-                    "-File", Path.Combine(tmp, "portable.ps1"), "-Dir", portable});
+                    "-File", Path.Combine(tmp, "portable.ps1"), "-Dir", portable, "-ForApp"});
             } finally {
                 gate.ReleaseMutex();
             }
@@ -186,13 +213,14 @@ class Launcher {
                 throw new InvalidDataException(wrong);
             }
             if (args.Contains("--inspect-disc")) {
-                Console.WriteLine("SCES-50934");
+                Console.WriteLine(serial);
                 return 0;
             }
             if (interactive) {
                 Directory.CreateDirectory(data);
                 File.WriteAllText(remembered, disc);
             }
+            TieTogether();
             Directory.CreateDirectory(tmp);
             using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("Support"))
             using (var archive = new ZipArchive(resource)) archive.ExtractToDirectory(tmp);
@@ -202,6 +230,8 @@ class Launcher {
                 string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
                 // Modules of PowerShell 7 do not load in Windows PowerShell.
                 Environment.SetEnvironmentVariable("PSModulePath", Path.Combine(Path.GetDirectoryName(powershell), "Modules"));
+                if (!File.Exists(Path.Combine(portable, @"python\.installed")))  // the downloads take the first fifth of the bar
+                    Environment.SetEnvironmentVariable("WRC2Extreme_SETUP_FROM", "0.2");
                 int status = InstallTools(powershell, tmp, portable);
                 if (status != 0) throw new InvalidOperationException("The build tools could not be installed; see the messages above.");
             }
@@ -215,7 +245,8 @@ class Launcher {
             Environment.SetEnvironmentVariable("CXX", "clang++");
             args.InsertRange(0, new[] {"-I", "-B", Path.Combine(tmp, @"tools\desktop.py")});
             int code = Run(python, args, quiet);
-            if (code != 0 && interactive) MessageBox.Show("WRC II Extreme stopped with an error. The console window and the logs folder in\n" +
+            if (code == 3 && interactive) MessageBox.Show("The game is already running. Close it before you start it again.", Title);
+            else if (code != 0 && interactive) MessageBox.Show("WRC II Extreme stopped with an error. The console window and the logs folder in\n" +
                 data + "\nsay why.", Title);
             return code;
         } catch (Exception e) {
