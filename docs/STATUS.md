@@ -1,5 +1,23 @@
 # WRC II Extreme — status
 
+## 2026-12-30 · Packages on three systems, first speed figures
+
+- **Packages:** the workflow passed on Windows, Linux and macOS (run 52615613007, commit 26efc30). It builds the packages, compares them, and interrupts the setup of a made-up game at 13 places on each system. That needs no disc, so the game
+  itself has not run on Windows or macOS.
+- **Speed:** three recorded drives, 894 pictures each, no window, no speed limit, efficiency cores of an i5-13500, strong graphics card, busy server. Average pictures a second and the slowest 1 %; full speed is 50.
+
+| Scene | 1x, 2 cores | 1x, 8 cores | 2x, 2 cores | 2x, 8 cores |
+| --- | --- | --- | --- | --- |
+| Cyprus | 38.2 / 22.3 | 47.3 / 21.9 | 29.5 / 11.1 | 42.4 / 22.7 |
+| Sweden | 52.7 / 31.4 | 74.5 / 37.7 | 41.3 / 22.0 | 51.5 / 24.9 |
+| Monaco | 34.2 / 21.8 | 41.2 / 20.0 | 24.9 / 14.2 | 31.6 / 16.4 |
+
+  **Too slow for two slow cores.** All threads together take 40 to 43 ms of processor time a picture in Cyprus and Monaco at 1x, which is all that two cores have at 50 pictures. No single thread is the limit there.
+- **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
+- **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
+  itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it; Windows only, not run yet.
+- **Progress while the game is translated:** the setup looked for the files in the wrong folder and stayed silent during its longest step. Corrected after my WRC 3 and WRC 4 ports; not yet seen in a setup with the real disc.
+
 ## 2026-12-29 · The setup for players builds the game on Linux
 
 From the packed Linux tarball and the European disc to a finished game, with an ordinary start of the package. The runtime's sources and wgpu-native lay ready in the download folder, so fetching those two was not part of the test.
@@ -17,7 +35,7 @@ From the packed Linux tarball and the European disc to a finished game, with an 
   the last one finished the build and ran it. The longest pause between two lines of progress was 13 seconds there; with the real disc it was not measured. The real disc's setup was not interrupted.
 - **Launcher profile:** the packaged program refuses a wrong file by name and starts the real game with every setting of `recomplauncher.json`, 150 frames each, software drawing, no real window. Not started from RecompLauncher itself.
 - **Unit tests:** 47 pass, two only run on Windows.
-- **Not checked:** Windows, macOS, the packages workflow (there is no public repository to run it in), a system without build tools of its own.
+- **Not checked:** the setup from the real disc on Windows and macOS, a system without build tools of its own.
 
 ## 2026-12-29 · The last three menus
 
