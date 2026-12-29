@@ -12,7 +12,11 @@ From the packed Linux tarball and the European disc to a finished game, with an 
 - **Time:** 17 minutes on a busy server, 204 MB on the disk. A later start checks the files in 0.8 seconds.
 - **Second start:** while the game runs, another start says "The game is already running. Close it before you start it again." and ends with the number 3. Tried with the package; the message boxes of Windows and of a Linux desktop were not seen.
 - **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.
-- **Unit tests:** 49, all pass; two of them only run on Windows and were skipped.
+- **Closing it at any moment:** `tools/check_interrupted.py` makes up a disc with a small packed program of our own and kills the packaged setup without warning at 13 places: reading the disc, unpacking the sources, building the translator
+  (twice), compiling (three times), translating the unpacked game (twice), the first vector unit's programs, preparing the vector programs, checking them, preparing the graphics card. No program stayed behind, every next start went on, and
+  the last one finished the build and ran it. The longest pause between two lines of progress was 13 seconds there; with the real disc it was not measured. The real disc's setup was not interrupted.
+- **Launcher profile:** the packaged program refuses a wrong file by name and starts the real game with every setting of `recomplauncher.json`, 150 frames each, software drawing, no real window. Not started from RecompLauncher itself.
+- **Unit tests:** 47 pass, two only run on Windows.
 - **Not checked:** Windows, macOS, the packages workflow (there is no public repository to run it in), a system without build tools of its own.
 
 ## 2026-12-29 · The last three menus

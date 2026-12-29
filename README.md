@@ -6,7 +6,8 @@ The beginning of an independent port of WRC II Extreme (Evolution Studios, 2002)
 **There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on through the first stage of the championship, Turriers/Selonnet, to the finish, driven by my test driver without a
 window. A championship is saved on the memory card and goes on after a restart.
 
-- **Setup for players:** builds the game on Linux from the disc. What the ten scenes tried so far need is prepared before the first start.
+- **Setup for players:** builds the game on Linux from the disc. What the ten scenes tried so far need is prepared before the first start. It was
+  killed at every step with a made-up disc on Linux: nothing kept running, and the next start went on.
 - **Not tried yet:** the game on Windows and macOS, a second controller, listening to the sound, a person at the controller.
 - **Speed:** not measured on a quiet computer yet ([figures](docs/STATUS.md)).
 
