@@ -31,7 +31,16 @@ same block as in WRC 3 and WRC 4 and are now compiled in: 1,053,956 calls in 450
 On the card, one run each on slow shared cores under heavy load, the emulation thread needed 29 ms a frame before the start instead of 37 (frames 3540-3780).
 
 **All runs before this one used slow code.** The runner first translates the game without optimisation and is meant to replace that later. In these test runs that never happened, so the figures above are too bad. `tools/probe.py` now asks
-for the normal level from the start, as the setup for players does. The speed has to be measured again.
+for the normal level from the start, as the setup for players does. Measured again on the card, both
+versions in turns, twice each, on slow cores of a busy shared server (processor time per frame in ms, start of the Cyprus stage, driving, frames 3840-4380; a frame lasts 20 ms):
+
+| Thread | Slow code, 1x | Normal code, 1x | Normal code, 2x |
+| --- | --- | --- | --- |
+| Emulation | 33.9 / 33.1 | 13.6 / 13.6 | 13.4 |
+| Second vector unit | 11.3 / 11.4 | 11.4 / 11.6 | 11.9 |
+| Graphics | 9.6 / 9.4 | 9.1 / 9.2 | 13.4 |
+
+By the clock a frame still took 22 to 30 ms with the normal code, because the server was overloaded. A measurement on a quiet machine is still to be done.
 
 The second entry sets what is shown on the screen while driving; "OSD Off" hides the clock and the dial.
 
