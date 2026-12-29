@@ -23,7 +23,8 @@ A quick race shows the car in the same shape and size at 4:3 and 16:9; 16:9 show
 
 **First run on the graphics card.** The start of the Cyprus stage, frames 3450-4400 at 1x: no errors, no visible faults in 19 pictures. Compared with the software renderer in ten of the pictures: 7 to 19 % of the values differ,
 by 0.1 to 0.3 of 255 on average; at most 0.1 % differ by more than 8. **Speed:** only about 19 pictures a second while
-driving, on slow shared cores, without a measurement worth the name. The build says that the programs of the first vector unit are unknown and stay interpreted; that is the first thing to look at.
+driving, on slow shared cores, without a measurement worth the name. The programs of the first vector unit were still interpreted. They are the
+same block as in WRC 3 and WRC 4 and are now compiled in: 1,053,956 calls in 450 frames of the stage's start, none interpreted, same pictures. A short run in software took as long as before; where the time goes is still to be measured.
 
 The second entry sets what is shown on the screen while driving; "OSD Off" hides the clock and the dial.
 
