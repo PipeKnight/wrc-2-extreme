@@ -1,5 +1,11 @@
 # WRC II Extreme — status
 
+## 2026-12-29 · The championship's first stage, driven halfway
+
+The World Rally Championship starts by buttons: difficulty, players, team, driver, then Monaco with its day's details, the service area and stage 1, Turriers/Selonnet. In the service area, the arrow entry near the end of the list goes on to
+the stage. The autopilot drove 3,054 of 6,016 m on asphalt, at most a few metres off the path; the first split time appeared. Then the time limit of the run ended it, so the finish and the save of a championship are not yet seen.
+"Engineers report" sets the car up and takes 2:55 of the service time. Saving and loading of car setups was not tried.
+
 ## 2026-12-29 · The game's own 16:9 option
 
 By the retail code, the fifth entry of the visual options switches between 4:3 and 16:9. `patches/game-format-wrc2.patch` recognises the code that sets it, which has another form than in the later games. Its test on made-up memory
@@ -27,9 +33,8 @@ After a stage, the replay's own menu (Select) offers to save it. On a blank card
 `BESCES-50934WRC` with five replay slots and goes back to the replay. The runner writes the card file. After a start from power-on with that card, the game reads it at the language choice, and Archives lists the replay under its name.
 
 - **Loading:** after the restart the replay loads ("Load complete"). It was not played after that.
-- **Settings:** a lower music volume was full again after a restart, although the card had a save. Leaving the options, a Quick Race started afterwards, and the time trial's menus up to the car setup all left the card
-  unchanged. In the July build one page of the menus, "GUIPageStage", asks for changed settings to be saved; it is probably the championship's. A championship played up to the service area before
-  the first stage left the card unchanged too; the first stages have to be driven to test it.
+- **Settings:** the game saves changed settings when a championship stage begins ("Stage Details", after the service area), and nowhere else that was tried: not on leaving the options, not at a Quick Race and not in the time trial's
+  menus. With the music volume at eight of ten, one byte of the save went from 255 to 204. In the July build one page of the menus asks for this. Not yet seen: the volume after a restart with that card.
 - **Black in the replay:** for about 15 frames, while the car drives over a camera that lies on the road, only the text line is seen. The game sends far fewer shapes in these frames than usual, so it is probably its own; not compared
   with a console.
 - **Not yet seen:** a saved championship.
