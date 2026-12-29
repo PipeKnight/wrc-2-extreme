@@ -4,7 +4,20 @@
 
 By the retail code, the fifth entry of the visual options switches between 4:3 and 16:9. `patches/game-format-wrc2.patch` recognises the code that sets it, which has another form than in the later games. Its test on made-up memory
 passes with the patch and fails without it, and in a memory image of the running game it finds the value (0.75, at 0x2642C8). With 16:9 chosen in the game, the patch's search reads it as wide from memory.
-A build with the patch starts with the same pictures as before (1,500 frames). **Not yet done:** a window.
+A build with the patch starts with the same pictures as before (1,500 frames). Tried in a window on a 1600x900 screen without a window manager, graphics card, in the options menu:
+
+| Window | 4:3 | 16:9 | 4:3 again |
+| --- | --- | --- | --- |
+| Drawn by the card | 960x720 | 1280x720, filled | 960x720 |
+| Drawn by SDL (`PS2_SDL_RENDERER=1`) | 960x720 | 1280x720 | 960x720 |
+| Full screen | bars at the sides | 1600x900, filled | bars at the sides |
+| `PS2_GAME_FORMAT=0` | 960x720 | nothing changes | 960x720 |
+
+A quick race shows the car in the same shape and size at 4:3 and 16:9; 16:9 shows more at the sides. Not tried: a window resized by the player, Windows and a Mac.
+
+**First run on the graphics card.** The start of the Cyprus stage, frames 3450-4400 at 1x: no errors, no visible faults in 19 pictures. Not yet compared with the software renderer value by value. **Speed:** only about 19 pictures a second while
+driving, on slow shared cores, without a measurement worth the name. The build says that the programs of the first vector unit are unknown and stay interpreted; that is the first thing to look at.
+
 The second entry sets what is shown on the screen while driving; "OSD Off" hides the clock and the dial.
 
 ## 2026-12-29 · Saving a replay
