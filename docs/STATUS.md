@@ -58,7 +58,9 @@ Software renderer, from power-on with a blank card, pad input only. No start add
   Start lights, the views around the car, the cockpit, pace notes and the clock draw. The clock starts between frames 3,750 and 3,850, depending on the presses.
 - **The car obeys.** Cross held: 61 mph, then it rolls in the first bend. With the test driver it stayed on the road for the first 591 m, at most about 2.5 m from the middle at the moments looked at.
 - **Road and car in memory:** WRC 3's form with type 8 instead of 3: 1,038 points, 5,133 m on the level. The body matrix is at `0x1D3BE70` in this stage; whether it is there in others is not known. Forward is minus z.
-- **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Compiled and interpreted vector programs give the same pictures there, bit for bit.
+- **Kicks:** `PS2_VU_DEFER_XGKICK=1` is needed. With 0, stretched shapes cover the sky at the start (frames 3460 to 3500). Away from those shapes both settings
+  give the same pixels: car and road in frames 3480 and 3500 do not differ. The first WRC needs 0, because it sends one shape twice as two layers; no such case was found here yet, but snow, the service area and the car choice were
+  not compared. Compiled and interpreted vector programs give the same pictures there, bit for bit.
 - **Boxes at the edges** (times, start lights, a grid) run off the picture. The game draws them from column 0 and to column 512 itself; nothing readable is lost.
 - **The picture is dim:** the game's own look, see above.
 - **The sound is loud.** In the first 39 seconds of the test drive 0.4 to 9 % of the samples are at full scale, most of them at the start line with the throttle held. See above. Nobody has listened to it.
