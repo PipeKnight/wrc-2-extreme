@@ -1,5 +1,20 @@
 # WRC II Extreme — status
 
+## 2026-12-29 · The setup for players builds the game on Linux
+
+From the packed Linux tarball and the European disc to a finished game, with an ordinary start of the package. The runtime's sources and wgpu-native lay ready in the download folder, so fetching those two was not part of the test.
+
+- **Way:** the program on the disc is packed. The setup builds the runner, lets the game unpack itself in memory without a window, translates it there, and adds the first vector unit's programs in a short second pass (three, all used).
+- **Vector programs:** the setup finds them in the unpacked memory (`tools/vectors.py`) and compiles 559. Ten scenes had started 47 different ones in the test build; with the player's build the same ten compiled none late, translated no
+  game code late and missed no address: car choice, start in the snow, Kenya, United Kingdom, Cyprus, Monaco, service area, replay, stage results and the flight over a stage. Each is a stretch of 150 to 850 frames, not a whole stage. In the five
+  scenes where a picture was taken it is the same as the test build's, one picture each.
+- **Two gaps closed on the way:** a program can start where a call made by hand comes back, and a piece of data that looks like an upload command had hidden a whole module. Before that, four of the 47 would have been compiled while driving.
+- **Time:** 17 minutes on a busy server, 204 MB on the disk. A later start checks the files in 0.8 seconds.
+- **Second start:** while the game runs, another start says "The game is already running. Close it before you start it again." and ends with the number 3. Tried with the package; the message boxes of Windows and of a Linux desktop were not seen.
+- **Icon:** the official European cover, see [ICON.md](../packaging/ICON.md). AppImage and tarball are built and start.
+- **Unit tests:** 49, all pass; two of them only run on Windows and were skipped.
+- **Not checked:** Windows, macOS, the packages workflow (there is no public repository to run it in), a system without build tools of its own.
+
 ## 2026-12-29 · The last three menus
 
 Software renderer, from a state in the main menu, 2,200 frames each, no missed start address.
