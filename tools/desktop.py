@@ -348,16 +348,17 @@ def compile_game(args, slot, base, start, share):
     """tools/build.py, with its lines turned into progress."""
     with together.started([sys.executable, "-I", "-X", "utf8", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
                            "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as build:
-        shown, translated = 0.0, False
+        tools, shown, translated = 0.0, 0.0, False
         for line in build.stdout:
             translated |= line.startswith("Translated")
-            step = re.match(r"\[(\d+)/(\d+)\] ", line)
+            step = re.match(r"\[(\d+)/(\d+)\] (?!Re-)", line)  # not "Re-running CMake", after which Ninja counts anew
             if line.startswith("Downloading "):
                 progress(start if translated else start - 0.02, line.strip())
             elif not step:
                 print(line, end="", flush=True)
             elif not translated:
-                progress(start - 0.02 + 0.02 * int(step[1]) / int(step[2]), f"Building the translator, {step[1]} of {step[2]}")
+                tools = max(tools, int(step[1]) / int(step[2]))  # the bar never goes back
+                progress(start - 0.02 + 0.02 * tools, f"Building the translator, {step[1]} of {step[2]}")
             elif int(step[1]) / int(step[2]) >= shown + 0.01:
                 shown = int(step[1]) / int(step[2])
                 progress(start + share * shown, f"Compiling the game, {step[1]} of {step[2]}")

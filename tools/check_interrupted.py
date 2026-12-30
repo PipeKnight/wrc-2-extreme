@@ -69,9 +69,9 @@ def start(command, where=None, wait=0.0, limit=1800):
             line, now = line.rstrip(), time.monotonic()
             lines.append(line)
             if part := re.match(r"progress ([\d.]+) ", line):
-                longest, last, before = max(longest, (now - last, before)), now, line
                 if float(part[1]) < bar:
-                    faults.append(f"the bar went back: {line}")
+                    faults.append(f"the bar went back: from {before!r} to {line!r}")
+                longest, last, before = max(longest, (now - last, before)), now, line
                 bar = float(part[1])
             if where and not hit and re.search(where, line):
                 hit = line

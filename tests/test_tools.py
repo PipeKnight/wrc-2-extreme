@@ -53,6 +53,19 @@ class Discs(unittest.TestCase):
         path.write_bytes(b"".join(b"\xAA" * before + s + b"\xBB" * after for s in data))
         return path
 
+    def test_the_bar_of_the_setup_never_goes_back(self):
+        # After an interrupted setup CMake runs again, and Ninja starts to count anew.
+        lines = ["[0/2] Re-checking globbed directories...", "[1/2] Re-running CMake...", "[1/2] Building a", "[0/4] Re-running CMake...", "[0/4] Building b", "[1/4] Building b", "[4/4] Linking c",
+                 "Translated", "[1/2] Re-running CMake...", "[1/50] Building d", "[25/50] Building e", "[50/50] Linking f"]
+        code = f"print({chr(10).join(lines)!r})"
+        started = desktop.together.started
+        shown = io.StringIO()
+        with mock.patch.object(desktop.together, "started", lambda command, **options: started([sys.executable, "-c", code], **options)), contextlib.redirect_stdout(shown):
+            desktop.compile_game(mock.Mock(jobs=1, cpu="auto"), Path("slot"), Path("base"), 0.06, 0.26)
+        bar = [float(value) for value in re.findall(r"^progress ([\d.]+) ", shown.getvalue(), re.M)]
+        self.assertEqual(bar, sorted(bar), shown.getvalue())
+        self.assertIn("progress 0.19 Compiling the game, 25 of 50", shown.getvalue())
+
     def test_every_python_of_the_setup_reads_and_prints_utf8(self):
         # A Python does not hand -X utf8 on to the next one, and in the old code page of Windows some letters of a folder's name stop the setup.
         starts = 0
