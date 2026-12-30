@@ -54,4 +54,4 @@ Everything here is about `SLUS-20419` and has to be checked on this disc. Addres
 - **Archive.** WRC-Recomp describes `DVD.DAT` but has no reader for it.
 - **Driving by program.** The road is a table of 8 to 64 lines along the stage, not the one path with a descriptor that WRC 3 has. Fixed pointers did not work on every stage; a search by form did.
   The stage clock lies in the car's data and counts pictures.
-- **Controls.** Cross is the throttle and Square the brake and reverse gear. Both are switches in the usual setup: every pressure from 1 to 255 does the same.
+- **Controls.** Cross is the throttle and Square the brake and reverse gear. Both are switches in the usual setup: every pressure from 1 to 255 does the same. By the game's own page the right stick accelerates and brakes too.

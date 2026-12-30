@@ -9,7 +9,19 @@ Measured by my session for Kaido Racer, with the pressure bytes of the pad in a 
 - With 128 and 255 the whole memory is the same. A shorter look at the accelerator in Sweden gave the same.
 - The same method finds an even range in WRC 3 and WRC 4, so it does see a game that reads pressure.
 
-So triggers work as switches here, however far they are pulled, and the game must not be described as having analog pedals. Whether another controller setup of the game reads pressure or a stick has not been looked at.
+So triggers work as switches here, however far they are pulled, and the game must not be described as having analog pedals yet.
+
+The game's own page (Options, Global Control, Controller functions), looked at in pictures from the main menu:
+
+| | DualShock 2 |
+| --- | --- |
+| Accelerate | Cross, or the right analog stick |
+| Brake | Square, or the right analog stick |
+| Handbrake | Circle, or R2 |
+| Steering | Left analog stick, or the directional buttons |
+
+There is one layout and no option for analog pedals. The other entries are gears, vibration, the list of supported controllers (DualShock 2, Logitech Driving Force, Speedster 2) and a gear stick for the Speedster 2. The lines below "Change view" have not
+been read. Whether the right stick is an even pedal has not been measured.
 
 ## 2026-12-30 · Letters in the folder's name
 
@@ -46,6 +58,14 @@ lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0
   - On the NVIDIA card with Vulkan 30 of 30 pictures the same (Monaco and Sweden 1x, Cyprus 2x).
   - Time, Monaco 1x, two efficiency cores, busy server, three rounds in turn, processor time a picture: 36.0 to 33.9 ms, of that 1.4 ms on the thread of the second vector unit. Leaving out the palette loads (`PS2_GPU_SAME_PALETTE=0` does them again) made no
     difference that shows here. The slowest 1 % of the pictures hardly changed (19 a second). Whether the game holds 50 pictures a second is still not shown.
+- **No more waiting for the card because of the sun** (`late-sun.patch`, on top of `late-depth.patch` and `late-depth-places.patch` from my ports of Enthusia and Rumble Racing). With the sun possibly in view the game reads 32 depth values back in every picture
+  and used to wait until the card had drawn everything. In the Monaco recording that is every picture from 8283 to the end at 8499; 300 pictures each of Cyprus and Sweden have no such read. Now the answer is put in its place before the game's next picture asks for
+  it. `PS2_LATE_DEPTH=0` waits as before. The addresses are used only with the program they were found in (`LATE_SUN` in `tools/game.py`); any other version waits.
+  - Drawn by the processor, 190 pictures of Monaco, 108 of them with the read: same cycles, sound and memory, 19 of 19 pictures the same. A wrong answer would show: with one on purpose only 8 of 19 were the same. The true answer never changed there.
+  - The other answer is covered by `ps2latesuntest` with made-up pictures (398 answers, 194 of them not 0) and by the first WRC, where the same patch passed with a changing answer in Sweden.
+  - On the NVIDIA card with Vulkan 30 of 30 pictures the same, also without the submit thread, as on Windows.
+  - Time from one picture to the next, Monaco 1x, two efficiency cores, busy server, two rounds each, middle of the pictures with the sun: 28.5 and 28.8 ms before, 21.7 and 23.1 after; without the submit thread 33.4 and 28.5 before, 27.2 and 22.0 after.
+    50 pictures a second need 20. The slowest pictures are not clearly better. Not tried on Direct3D 12 with the game.
 - **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
 - **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
   itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it and passed on

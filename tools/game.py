@@ -29,3 +29,7 @@ IMAGES = {
 }
 # From power-on with a blank card into a race: tests/NAME.route and the frame it ends at. None needed: the setup finds the vector programs in memory.
 ROUTES = {}
+
+# Where a program asks whether the sun is hidden, by the sum of the program (PS2_LATE_SUN, patches/late-sun.patch): the answer may then come from the
+# graphics card later, and the game does not wait for it. A program that is not listed waits, as on the console.
+LATE_SUN = {"ada42ff42b2f0a6fa9ab8e454ba9c8de52af77cebade31033ec6be47a329ffba": "70001000,101E50,3,101EC0,101F40,101F80"}

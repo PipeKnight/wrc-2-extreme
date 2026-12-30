@@ -18,6 +18,8 @@ import subprocess
 import sys
 import time
 
+from game import LATE_SUN
+
 ROOT = Path(__file__).resolve().parents[1]
 BUDGET, PAUSE, SKIP = 20.0, 1000.0, 5       # ms per frame at 50 Hz; a longer frame means a paused job; frames taken by loading
 BUTTONS = {3: "start", 4: "up", 5: "right", 6: "down", 7: "left", 8: "l2", 9: "r2", 10: "l1", 11: "r1", 12: "triangle",
@@ -106,7 +108,7 @@ class Bench:
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
         env.update(PS2_EE_LIVE=str(self.ee), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_VU_LIVE=str(self.vu),
                    PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=shutil.which("clang++-18") or "clang++", PS2_VU_DEFER_XGKICK="1",
-                   PS2_LANGUAGE="1", PS2_NO_LOG_COPY="1")
+                   PS2_LANGUAGE="1", PS2_NO_LOG_COPY="1", PS2_LATE_SUN=next(iter(LATE_SUN.values())))
         command = [self.runner, next(p for p in (self.game / "disc").iterdir() if p.name == self.c["program"]), "--disc",
                    (ROOT / self.c["image"]).resolve(strict=True), "--pal", "--load-state", (ROOT / s["state"]).resolve(strict=True),
                    "--misses", "misses.txt", *pad(ROOT / s["inputs"], first, end)]

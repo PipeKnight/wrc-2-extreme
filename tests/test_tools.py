@@ -477,6 +477,18 @@ class Player(unittest.TestCase):
                 result = subprocess.run([sys.executable, "-I", "-B", ROOT / name, "--help"], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_addresses_are_used_only_with_the_program_they_belong_to(self):
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp)
+            self.assertNotIn("PS2_LATE_SUN", desktop.environment(slot, "clang++"))
+            (slot / "game").mkdir()
+            program = slot / "game/SCES_509.34"
+            program.write_bytes(b"made-up program")
+            self.assertNotIn("PS2_LATE_SUN", desktop.environment(slot, "clang++"))
+            with mock.patch.dict(desktop.LATE_SUN, {hashlib.sha256(b"made-up program").hexdigest(): "1,2,3,4"}):
+                self.assertEqual(desktop.environment(slot, "clang++")["PS2_LATE_SUN"], "1,2,3,4")
+                self.assertEqual(desktop.environment(slot, "clang++", "software")["PS2_LATE_SUN"], "1,2,3,4")
+
     def test_little_memory_means_fewer_compile_jobs(self):
         real = desktop.available_memory, desktop.os.cpu_count
         try:

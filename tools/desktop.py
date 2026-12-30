@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an isolated Python d
 import backend
 from build import EXE, ROOT
 import disc as discs
-from game import DATA, EDITIONS, NAME, TITLE
+from game import DATA, EDITIONS, LATE_SUN, NAME, TITLE
 import linux_tools
 import together
 import vectors
@@ -210,6 +210,9 @@ def environment(slot, compiler, api="auto"):
     env.update(PS2_EE_LIVE=str(slot / "ee"), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1", PS2_LANGUAGE="1",
                PS2_VU_LIVE=str(slot / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_DEFER_XGKICK="1", PS2_VU_CXX=str(compiler),
                PS2_WHEEL_FFB="off", PS2_WINDOW_TITLE=TITLE, PS2_NO_LOG_COPY="1")
+    # Addresses in the program, so only for the ones they were found in. The setup and the game need the same setting: the translation depends on it.
+    if sun := next((LATE_SUN[sum] for f in sorted((slot / "game").glob("S*_*.*")) if (sum := digest(f)) in LATE_SUN), None):
+        env["PS2_LATE_SUN"] = sun
     if api == "software":
         env["PS2_GS"] = "cpu"
     elif api != "auto":

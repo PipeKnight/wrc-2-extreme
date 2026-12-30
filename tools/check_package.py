@@ -90,7 +90,7 @@ def main():
             if not extra and (code or "[peek] 00101000: 00005AA5" not in text):
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
         tests = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2vusumtest", "ps2formattest", "ps2vuroundtest", "ps2vucleanuptest", "ps2vifquicktest", "ps2vifunpacktest", "ps2iopheldtest", "ps2decodecachetest")
-        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2frameplacetest", *tests], check=True)
+        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2frameplacetest", "ps2latesuntest", *tests], check=True)
         for test in tests:
             subprocess.run([work / ("build/" + test + desktop.EXE)], cwd=work, check=True, timeout=900)  # ps2vucleanuptest tries every number
         # Can a frame's data be written where the graphics chip fetches it? The software adapters of the build machines count.
@@ -100,6 +100,16 @@ def main():
         print(f"Package: a frame's data written in place, {api}: exit {tried.returncode}", *(tried.stdout + tried.stderr).splitlines()[-12:], sep="\n  ")
         if tried.returncode not in (0, 77):  # 77: no such device here
             raise SystemExit("The graphics API did not take a frame's data from mapped memory")
+        # Does the sun test get the right answer when it comes late? Once drawn by the processor, once by whatever graphics device there is.
+        for kind, drawn in (("processor", {"PS2_GS": "soft"}), ("card", {"PS2_GPU_SOFTWARE_ADAPTER": "1"})):
+            for wrc in ("wrc1", "wrc2"):
+                for late in ("", "test"):
+                    tried = subprocess.run([work / ("build/ps2latesuntest" + desktop.EXE), wrc], cwd=work, timeout=300, stdin=subprocess.DEVNULL, capture_output=True,
+                                           text=True, errors="replace", env={k: v for k, v in os.environ.items() if k != "DISPLAY" and not k.startswith("PS2_")} | drawn | {"PS2_LATE_DEPTH": late})
+                    lines = (tried.stdout + tried.stderr).splitlines()
+                    print(f"Package: late answer, {kind}: exit {tried.returncode}", *(line for line in lines if line.startswith("wrc") or "adapter" in line or " on " in line), sep="\n  ")
+                    if tried.returncode:
+                        raise SystemExit("\n".join(lines[-30:]))
         for layout in ("classic", "racing-triggers", "wheel"):
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
                            env=dict(env, PS2_PAD_PROFILE=layout))
