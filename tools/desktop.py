@@ -346,7 +346,7 @@ def runner_command(slot, info, image):
 
 def compile_game(args, slot, base, start, share):
     """tools/build.py, with its lines turned into progress."""
-    with together.started([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
+    with together.started([sys.executable, "-I", "-X", "utf8", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
                            "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as build:
         shown, translated = 0.0, False
         for line in build.stdout:

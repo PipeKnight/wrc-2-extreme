@@ -1,5 +1,10 @@
 # WRC II Extreme — status
 
+## 2026-12-30 · Letters in the folder's name
+
+On Windows, some letters in the path of the data folder, such as a user's name, stopped the setup of our other games, because Python read and printed in the old code page (found in Rumble Racing, shown there on a real Windows). This game had the same
+lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0f781df), and the package test builds in a folder with the letters Ł and И. A whole setup from the disc in such a folder has not been tried with this game.
+
 ## 2026-12-30 · Packages on three systems, first speed figures
 
 - **Packages:** the workflow passed on Windows, Linux and macOS (run 52615613007, commit 26efc30). It builds the packages, compares them, and interrupts the setup of a made-up game at 13 places on each system. That needs no disc, so the game

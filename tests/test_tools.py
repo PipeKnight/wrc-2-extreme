@@ -53,6 +53,16 @@ class Discs(unittest.TestCase):
         path.write_bytes(b"".join(b"\xAA" * before + s + b"\xBB" * after for s in data))
         return path
 
+    def test_every_python_of_the_setup_reads_and_prints_utf8(self):
+        # A Python does not hand -X utf8 on to the next one, and in the old code page of Windows some letters of a folder's name stop the setup.
+        starts = 0
+        for name in ("packaging/Launcher.cs", "tools/desktop.py", "tools/build.py"):
+            for line in (ROOT / name).read_text(encoding="utf-8").splitlines():
+                if ("sys.executable" in line or "InsertRange" in line) and ".py" in line:
+                    starts += 1
+                    self.assertRegex(line, r'"-X", "utf8".*\.py"', name)
+        self.assertGreaterEqual(starts, 2)
+
     def test_plain_and_raw_images_give_the_same_disc(self):
         plain = self.image("plain.iso", sectors())
         for name, before, after in (("mode2.bin", 24, 280), ("mode1.bin", 16, 288), ("sub.bin", 24, 376)):
