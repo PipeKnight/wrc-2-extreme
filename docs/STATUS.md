@@ -1,9 +1,20 @@
 # WRC II Extreme — status
 
+## 2026-12-30 · Accelerator and brake are switches
+
+Measured by my session for Kaido Racer, with the pressure bytes of the pad in a recording and the whole memory compared: 20 pressures from 1 to 255 for each pedal in Cyprus, and one run without.
+
+- **Accelerator (Cross):** 28 mph without, 64 with a pressure of 8 as with 255.
+- **Brake (Square):** 34 mph without, 10 with a pressure of 8 as with 255.
+- With 128 and 255 the whole memory is the same. A shorter look at the accelerator in Sweden gave the same.
+- The same method finds an even range in WRC 3 and WRC 4, so it does see a game that reads pressure.
+
+So triggers work as switches here, however far they are pulled, and the game must not be described as having analog pedals. Whether another controller setup of the game reads pressure or a stick has not been looked at.
+
 ## 2026-12-30 · Letters in the folder's name
 
 On Windows, some letters in the path of the data folder, such as a user's name, stopped the setup of our other games, because Python read and printed in the old code page (found in Rumble Racing, shown there on a real Windows). This game had the same
-lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0f781df), and the package test builds in a folder with the letters Ł and И. A whole setup from the disc in such a folder has not been tried with this game.
+lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0f781df), and the package test builds in a folder with the letters Ł and И; it passed on GitHub's Windows, Linux and macOS. A whole setup from the disc in such a folder has not been tried with this game.
 
 ## 2026-12-30 · Packages on three systems, first speed figures
 
@@ -27,8 +38,8 @@ lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0
   - Time, Monaco, NVIDIA card with Vulkan, two efficiency cores, busy server, processor time a picture: 38.3 to 36.3 ms at 1x, 49.2 to 45.1 at 2x; without the submit thread, as on Windows, 39.1 to 36.3 and 47.9 to 43.9.
     The slowest 1 % of the pictures gained little or nothing. Whether the game holds 50 pictures a second on two slow cores is not shown.
   - Pictures: with the version before the last, 84 of 84 the same on the NVIDIA card (Monaco 1x, Cyprus 2x). With this version, 60 of 60 the same on a software card (Sweden 1x): as it starts by itself, without the submit thread,
-    with none, with one and with three of its 16 buffers. This version on a real card is not run yet.
-  - Whether the systems offer such memory: `ps2frameplacetest` found no wrong word and no device error on GitHub's Windows machine (Direct3D 12, software card) and with Vulkan on the NVIDIA card. macOS is open. The game itself has not run on Direct3D 12 with it,
+    with none, with one and with three of its 16 buffers. On the NVIDIA card (Sweden 1x) 84 of 84, the same cases and with `PS2_GPU_HOST_UPLOADS=1`.
+  - Whether the systems offer such memory: `ps2frameplacetest` found no wrong word and no device error on GitHub's Windows machine (Direct3D 12, software card) and with Vulkan on the NVIDIA card. The runner with it builds and passes the package check on Windows, Linux and macOS. The game itself has not run on Direct3D 12 with it,
     and how fast the processor reads this memory with a real card's Windows driver is not known.
 - **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
 - **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
