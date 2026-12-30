@@ -41,6 +41,11 @@ lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0
     with none, with one and with three of its 16 buffers. On the NVIDIA card (Sweden 1x) 84 of 84, the same cases and with `PS2_GPU_HOST_UPLOADS=1`.
   - Whether the systems offer such memory: `ps2frameplacetest` found no wrong word and no device error on GitHub's Windows machine (Direct3D 12, software card) and with Vulkan on the NVIDIA card. The runner with it builds and passes the package check on Windows, Linux and macOS. The game itself has not run on Direct3D 12 with it,
     and how fast the processor reads this memory with a real card's Windows driver is not known.
+- **Two patches from my port of the first WRC** (`vu1-madd-no-choice.patch`, `gpu-same-palette.patch`): cheaper exact sums in the vector programs, and less work with palettes and textures.
+  - Drawn by the processor, 900 pictures each of Cyprus, Sweden and Monaco: same cycles, same sound, 54 of 54 pictures the same, 1.1 to 1.3 % fewer instructions a picture.
+  - On the NVIDIA card with Vulkan 30 of 30 pictures the same (Monaco and Sweden 1x, Cyprus 2x).
+  - Time, Monaco 1x, two efficiency cores, busy server, three rounds in turn, processor time a picture: 36.0 to 33.9 ms, of that 1.4 ms on the thread of the second vector unit. Leaving out the palette loads (`PS2_GPU_SAME_PALETTE=0` does them again) made no
+    difference that shows here. The slowest 1 % of the pictures hardly changed (19 a second). Whether the game holds 50 pictures a second is still not shown.
 - **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
 - **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
   itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it and passed on

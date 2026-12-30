@@ -1,0 +1,272 @@
+Find palettes and textures with less work, and leave out palette loads that change nothing
+
+Games load the palette before nearly every shape, 7,000 to 8,000 times a picture in the first WRC, and a third of the loads bring what is there
+already. The decode cache gives every palette a number made from the bytes it comes from; with it such a load is now left out, so shapes that were
+kept apart by it go into one set-up. A batch that draws into the palette's memory still goes out first. The numbers themselves cost less: the fields
+of the load in one word, one remembered number for the 256 entries of an 8-bit texture, and plain tables instead of std::unordered_map for the
+textures and the kept decodes. As the set-ups get larger, some more textures are decoded instead of read in place.
+
+PS2_GPU_SAME_PALETTE=0 does every load again. PS2_DECODE_CACHE_STAT=1 also counts the loads. Needs frame-in-place.patch. Tests: ps2decodecachetest.
+
+By PipeKnight, from my port of the first WRC. No game code is in this patch.
+
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+index 6a13e82..10e4f71 100644
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -1183,7 +1183,7 @@ std::uint64_t mix64(std::uint64_t a, std::uint64_t b) {
+ }
+ 
+ struct DecStat {
+-    std::uint64_t walks = 0, cells = 0, picture_walks = 0, asked = 0, found = 0, decoded = 0, decoded_words = 0, pictures = 0, picture_words = 0, evicted = 0, refused = 0, in_place = 0;
++    std::uint64_t walks = 0, cells = 0, picture_walks = 0, asked = 0, found = 0, loads = 0, same = 0, decoded = 0, decoded_words = 0, pictures = 0, picture_words = 0, evicted = 0, refused = 0, in_place = 0;
+ } g_dec_count;
+ 
+ struct Identities {
+@@ -1193,7 +1193,11 @@ struct Identities {
+     std::uint64_t block_write[512] = {};                     // the last write of a block's own number in the page
+     bool page_drawn[512] = {};
+     std::uint64_t seq = 0, fresh = 0;
+-    std::vector<std::array<std::uint64_t, 32>> slot;  // palette slots: the number of each group of 16 entries
++    struct Palette {
++        std::array<std::uint64_t, 32> group{};  // the number of each group of 16 entries
++        std::uint64_t eight = 0;                // one number for the groups 0 to 15, what an 8-bit texture reads; 0 while nobody asked
++    };
++    std::vector<Palette> slot;  // palette slots
+ } g_id;
+ 
+ std::uint64_t fresh_id() { return mix64(0xF7E5Bull, ++g_id.fresh) | 1; }
+@@ -1230,8 +1234,10 @@ template <typename Fn> void for_cells(const std::uint32_t *f, std::uint32_t x0,
+ 
+ void everything_fresh() {
+     stamp_pages(Range{0, kMemorySize}, false);
+-    for (auto &s : g_id.slot)
+-        for (auto &g : s) g = fresh_id();
++    for (auto &s : g_id.slot) {
++        for (auto &g : s.group) g = fresh_id();
++        s.eight = 0;
++    }
+ }
+ 
+ // A host-to-local upload (`rec` as queue_upload builds it: dbp, dbw, dpsm, dsax, dsay, rrw, done, pixels, offset, lead bits, bits per pixel) of
+@@ -1278,10 +1284,14 @@ std::uint64_t bytes_id(const std::uint8_t *p, std::size_t n) {
+ }
+ 
+ // A palette load (`rec` as load_clut builds it: from slot, to slot, cbp, cpsm, csm, csa, 8-bit, cbw, cou, cov), as the load program in gs.wgsl does it.
+-void id_clut(const std::uint32_t *rec) {
++// Returns false when the slot before (rec[0]) holds these entries already, from the same bytes: the load would change nothing. With `leave_out` the
++// new slot then gets no numbers, as the caller does not use it.
++bool id_clut(const std::uint32_t *rec, bool leave_out) {
+     const std::uint32_t cpsm = rec[3], csm = rec[4], csa = rec[5], entries = rec[6] ? 256u : 16u;
+-    std::uint64_t h = 0xC1u;
+-    for (int k = 2; k < 10; ++k) h = mix64(h, rec[k]);
++    // base 14 bits, format 6, CSM 1, CSA 5, 8-bit 1, width 6, column 6, row 10: every register field has its own bits
++    const std::uint64_t what = rec[2] | cpsm << 14 | csm << 20 | csa << 21 | rec[6] << 26 | static_cast<std::uint64_t>(rec[7]) << 27 | static_cast<std::uint64_t>(rec[8]) << 33 |
++                               static_cast<std::uint64_t>(rec[9]) << 39;
++    std::uint64_t h = mix64(0xC1u, what);
+     std::uint32_t f[5];
+     fmt_words(cpsm, rec[2], csm ? rec[7] : 1u, f);
+     const auto fold = [&](std::uint32_t b, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t) {
+@@ -1292,13 +1302,27 @@ void id_clut(const std::uint32_t *rec) {
+     else if (entries == 256) for_cells(f, 0, 0, 15, 15, fold);
+     else for_cells(f, 0, 0, 7, 1, fold);
+     h |= 1;
+-    std::array<std::uint64_t, 32> next = g_id.slot[rec[0] % kClutSlots];
++    const auto group = [h](std::uint32_t g) { return h + g * 0x9E3779B97F4A7C15ull; };  // group g of this palette; whoever reads it mixes it further
++    const Identities::Palette &old = g_id.slot[rec[0] % kClutSlots];
++    bool changed = false;
+     if (csm)
+-        for (std::uint32_t g = 0; g < entries / 16; ++g) next[(csa + g) & 31u] = mix64(h, g);
++        for (std::uint32_t g = 0; g < entries / 16; ++g) changed = changed || old.group[(csa + g) & 31u] != group(g);
+     else if (entries == 256)
+-        for (std::uint32_t g = 0; g < 16; ++g) next[g] = mix64(h, g);
+-    else next[csa & 15u] = h;
+-    g_id.slot[rec[1] % kClutSlots] = next;
++        for (std::uint32_t g = 0; g < 16; ++g) changed = changed || old.group[g] != group(g);
++    else changed = old.group[csa & 15u] != h;
++    ++g_dec_count.loads;
++    g_dec_count.same += !changed;
++    if (!changed && leave_out) return false;
++    Identities::Palette &next = g_id.slot[rec[1] % kClutSlots];
++    if (&next != &old) next = old;
++    if (!changed) return false;
++    next.eight = 0;
++    if (csm)
++        for (std::uint32_t g = 0; g < entries / 16; ++g) next.group[(csa + g) & 31u] = group(g);
++    else if (entries == 256)
++        for (std::uint32_t g = 0; g < 16; ++g) next.group[g] = group(g);
++    else next.group[csa & 15u] = h;
++    return true;
+ }
+ 
+ // The palette groups a set-up's texture reads (convert in gs.wgsl): 0 to 255 for 8-bit indices, the 16 entries at CSA for 4-bit ones.
+@@ -1306,28 +1330,31 @@ std::uint64_t palette_id(const std::uint32_t *w) {
+     const std::uint32_t psm = w[14];
+     const bool eight = psm == 0x13 || psm == 0x1B, four = psm == 0x14 || psm == 0x24 || psm == 0x2C;
+     if (!eight && !four) return 0;
+-    const std::array<std::uint64_t, 32> &s = g_id.slot[w[22] % kClutSlots];
+-    if (four) return mix64(s[w[17] & 15u], 4);
+-    std::uint64_t h = 8;
+-    for (std::uint32_t g = 0; g < 16; ++g) h = mix64(h, s[g]);
+-    return h;
++    Identities::Palette &s = g_id.slot[w[22] % kClutSlots];
++    if (four) return mix64(s.group[w[17] & 15u], 4);
++    if (!s.eight) {
++        std::uint64_t h = 8;
++        for (std::uint32_t g = 0; g < 16; ++g) h = mix64(h, s.group[g]);
++        s.eight = h | 1;
++    }
++    return s.eight;
+ }
+ 
+ // The folded numbers of the blocks a texture's texels lie in (2^tw x 2^th from its base); false when one of them holds a picture. A texture asked for
+ // again while none of its pages was written since gives the remembered answer; one that has a page drawn over as a whole since is a picture at once
+ // (the pages a texture lies in are remembered, they depend only on its base, width, format and size).
+ struct TexMemo {
+-    std::uint64_t ident = 0, seq = 0;
++    std::uint64_t key = ~0ull, ident = 0, seq = 0;
+     bool picture = false;
+     std::vector<std::uint16_t> pages;
+ };
+-std::unordered_map<std::uint64_t, TexMemo> g_tex_memo;
++std::vector<TexMemo> g_tex_memo;  // 4096 places, one for each value of the key's top bits: a texture that needs a taken place gets it
+ 
+ bool texture_id(const std::uint32_t *w, std::uint64_t &ident) {
+-    const std::uint64_t key = mix64(mix64(mix64(w[12], w[13]), w[14]), w[15]);
+-    auto it = g_tex_memo.find(key);
+-    if (it != g_tex_memo.end()) {
+-        const TexMemo &m = it->second;
++    const std::uint64_t key = w[12] | w[13] << 14 | w[14] << 20 | static_cast<std::uint64_t>(w[15]) << 26;  // 14, 6, 6 and 12 bits
++    if (g_tex_memo.empty()) g_tex_memo.resize(4096);
++    TexMemo &m = g_tex_memo[(key * 0x9E3779B97F4A7C15ull) >> 52];
++    if (m.key == key) {
+         bool valid = true;
+         for (std::uint16_t p : m.pages) {
+             if (g_id.page_drawn[p] && g_id.page_seq[p] > g_id.block_write[p]) return false;  // every block of the page is drawn
+@@ -1337,11 +1364,8 @@ bool texture_id(const std::uint32_t *w, std::uint64_t &ident) {
+             ident = m.ident;
+             return !m.picture;
+         }
+-    } else {
+-        if (g_tex_memo.size() >= 4096) g_tex_memo.clear();
+-        it = g_tex_memo.emplace(key, TexMemo{}).first;
+     }
+-    TexMemo &m = it->second;
++    m.key = key;
+     m.pages.clear();
+     m.seq = g_id.seq;
+     std::uint64_t h = key;
+@@ -1369,10 +1393,12 @@ struct Kept {
+     std::uint64_t pal, ident, used, batch;
+     std::uint32_t offset, order;
+     bool live;
++    std::uint32_t next;  // the next one with the same place in g_kept_index
+ };
+ std::vector<Kept> g_kept;
+ std::vector<std::uint32_t> g_kept_free;
+-std::unordered_multimap<std::uint64_t, std::uint32_t> g_kept_index;
++constexpr std::uint32_t kKeptNone = ~0u;
++std::vector<std::uint32_t> g_kept_index;  // 8192 places, one for each value of kept_place: the first of the kept textures there
+ std::vector<std::uint32_t> g_space[kCachedOrder + 1];
+ std::uint64_t g_dec_batch = 0;
+ 
+@@ -1382,10 +1408,16 @@ void key_of(const std::uint32_t *w, std::uint32_t *key) {
+     key[7] = w[0] & 32768u;  // AEM
+ }
+ 
+-std::uint64_t kept_hash(const std::uint32_t *key, std::uint64_t pal, std::uint64_t ident) {
+-    std::uint64_t h = mix64(pal, ident);
+-    for (int k = 0; k < 8; ++k) h = mix64(h, key[k]);
+-    return h;
++// Only a place to look: whoever finds a texture there compares the whole key.
++std::uint32_t kept_place(const std::uint32_t *key, std::uint64_t pal, std::uint64_t ident) {
++    const auto two = [key](int k) { return key[k] | static_cast<std::uint64_t>(key[k + 1]) << 32; };
++    const std::uint64_t h = (pal ^ two(0)) * 0x9E3779B97F4A7C15ull + (ident ^ two(2)) * 0xBF58476D1CE4E5B9ull + two(4) * 0x94D049BB133111EBull + two(6) * 0xD6E8FEB86659FD93ull;
++    return static_cast<std::uint32_t>((h ^ h >> 32) * 0x9E3779B97F4A7C15ull >> 51);
++}
++void kept_add(std::uint32_t i, std::uint32_t place) {
++    if (g_kept_index.empty()) g_kept_index.assign(8192, kKeptNone);
++    g_kept[i].next = g_kept_index[place];
++    g_kept_index[place] = i;
+ }
+ 
+ void space_free(std::uint32_t offset, std::uint32_t order) {
+@@ -1416,10 +1448,9 @@ bool space_take(std::uint32_t order, std::uint32_t &offset) {
+ 
+ void kept_drop(std::uint32_t i) {
+     Kept &e = g_kept[i];
+-    const auto [first, last] = g_kept_index.equal_range(kept_hash(e.key, e.pal, e.ident));
+-    for (auto it = first; it != last; ++it)
+-        if (it->second == i) {
+-            g_kept_index.erase(it);
++    for (std::uint32_t *at = &g_kept_index[kept_place(e.key, e.pal, e.ident)]; *at != kKeptNone; at = &g_kept[*at].next)
++        if (*at == i) {
++            *at = e.next;
+             break;
+         }
+     space_free(e.offset, e.order);
+@@ -1462,13 +1493,13 @@ void dec_stat_frame() {
+     for (const Kept &e : g_kept)
+         if (e.live) ++live, words += 1ull << e.order;
+     std::fprintf(stderr, "[decode-cache] frame %llu, last 300 frames: %llu asked, %llu found (%.1f %%), %llu decoded (%.1f MB), %llu pictures decoded (%.1f MB), %llu evicted, "
+-                         "%llu refused, %llu read in place; kept %llu (%.1f MB); %llu walks (%llu of pictures), %llu cells\n",
++                         "%llu refused, %llu read in place; kept %llu (%.1f MB); %llu walks (%llu of pictures), %llu cells; %llu palette loads, %llu of the palette that was there\n",
+                  static_cast<unsigned long long>(frame_count()), static_cast<unsigned long long>(c.asked), static_cast<unsigned long long>(c.found),
+                  c.asked ? 100.0 * static_cast<double>(c.found) / static_cast<double>(c.asked) : 0.0, static_cast<unsigned long long>(c.decoded),
+                  static_cast<double>(c.decoded_words) * 4 / 1e6, static_cast<unsigned long long>(c.pictures), static_cast<double>(c.picture_words) * 4 / 1e6,
+                  static_cast<unsigned long long>(c.evicted), static_cast<unsigned long long>(c.refused), static_cast<unsigned long long>(c.in_place), static_cast<unsigned long long>(live),
+                  static_cast<double>(words) * 4 / 1e6, static_cast<unsigned long long>(c.walks), static_cast<unsigned long long>(c.picture_walks),
+-                 static_cast<unsigned long long>(c.cells));
++                 static_cast<unsigned long long>(c.cells), static_cast<unsigned long long>(c.loads), static_cast<unsigned long long>(c.same));
+     g_dec_count = DecStat{};
+ }
+ 
+@@ -2878,10 +2909,10 @@ void plan_decodes(std::uint32_t prims) {
+                 std::uint32_t key[8];
+                 key_of(w, key);
+                 const std::uint64_t pal = palette_id(w);
+-                const auto [first, last] = g_kept_index.equal_range(kept_hash(key, pal, ident));
++                const std::uint32_t place = kept_place(key, pal, ident);
+                 Kept *found = nullptr;
+-                for (auto it = first; it != last && !found; ++it) {
+-                    Kept &e = g_kept[it->second];
++                for (std::uint32_t k = g_kept_index.empty() ? kKeptNone : g_kept_index[place]; k != kKeptNone && !found; k = g_kept[k].next) {
++                    Kept &e = g_kept[k];
+                     if (e.pal == pal && e.ident == ident && std::equal(key, key + 8, e.key)) found = &e;
+                 }
+                 if (found) {
+@@ -2910,7 +2941,7 @@ void plan_decodes(std::uint32_t prims) {
+                     Kept &e = g_kept[at];
+                     std::copy(key, key + 8, e.key);
+                     e.pal = pal, e.ident = ident, e.used = g_serial, e.batch = g_dec_batch, e.offset = offset, e.order = order, e.live = true;
+-                    g_kept_index.emplace(kept_hash(key, pal, ident), at);
++                    kept_add(at, place);
+                     ++g_dec_count.decoded;
+                     g_dec_count.decoded_words += words;
+                     w[24] = offset | (mip ? kFiltered : 0u);
+@@ -6765,6 +6796,17 @@ void load_clut(std::uint64_t tex0, std::uint64_t texclut) {
+     }
+     op.range = csm ? region(cbp, cbw, cpsm, static_cast<int>(cou * 16), static_cast<int>(cov), static_cast<int>(cou * 16 + 255), static_cast<int>(cov))
+                    : region(cbp, 1, cpsm, 0, 0, 15, 15);
++    if (g_dec_on) {
++        // A game often loads the palette that is there already. A batch that draws into it goes out first, as in queue_pre, so that the numbers count it.
++        static const bool allowed = os::env("PS2_GPU_SAME_PALETTE") != "0";
++        const bool leave_out = allowed && !g_live && !hwcache::g_on && !g_tex_dump_enabled && !g_tex_overrides_enabled && !g_bench.configured;
++        if (batch_conflict(op.range, true)) {
++            g_why = kWhyClut;
++            emit_all();
++            g_why = kWhyFlush;
++        }
++        if (!id_clut(op.rec, leave_out) && leave_out) return;
++    }
+     queue_pre(op);
+     if ((g_tex_dump_enabled || g_tex_overrides_enabled) && !g_swizzle.empty() && g_state_vram_1x.size() >= kMemorySize) {
+         flush_pending_vram_copies_overlapping(op.range.lo, op.range.hi);
+@@ -6791,7 +6833,6 @@ void load_clut(std::uint64_t tex0, std::uint64_t texclut) {
+             g_dump_clut[next][(start + k) & 511u] = read_pixel_1x(f, x, y);
+         }
+     }
+-    if (g_dec_on) id_clut(op.rec);
+     if (g_live) hw::pal_clut(g_clut_slot, next, cbp, cpsm, csm, static_cast<std::uint32_t>(tex0 >> 56) & 0x1Fu, psm == PSMT8 || psm == PSMT8H);  // after queue_pre (a pending batch that overwrites the palette was flushed by it)
+     if (hwcache::g_on) hwcache::clut_load(g_clut_slot, next, cbp, cpsm, csm, static_cast<std::uint32_t>(tex0 >> 56) & 0x1Fu, (psm == PSMT8 || psm == PSMT8H) ? 1u : 0u, cbw, cou, cov);
+     g_clut_slot = next;
