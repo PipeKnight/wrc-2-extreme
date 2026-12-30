@@ -151,3 +151,4 @@ masked-unpack.patch
 iop-held-blocks.patch
 vu1-cleanup-test-madd.patch
 frame-place-test.patch
+frame-in-place.patch

@@ -18,8 +18,13 @@
 - **Five patches that save processor time** (`vu1-processor-cleanup`, `vif-quick-commands`, `page-shifts`, `masked-unpack`, `iop-held-blocks`), the same files as in my port of the first WRC. Software renderer, 900 pictures of each drive: the
   same cycles and sound, 54 of 54 pictures the same. Without drawing, 2.6 % fewer instructions in all three. How much they gain with the card was measured only in the first WRC, about 3 ms a picture; here not yet. `vu1-cleanup-test-madd`
   corrects the expectation of one test. The package check passes with all of them on Linux and Windows.
-- **Planned against the largest copy:** writing a picture's data straight into memory that the card fetches it from. `ps2frameplacetest` tries only that memory, 24 times 4.8 MB: no word wrong and no device error on an NVIDIA card with Vulkan,
-  on a software card with Vulkan, and on a software card with Direct3D 12 through Wine. Windows itself and macOS not yet. The game does not use it yet.
+- **The largest copy is gone** (`frame-in-place.patch`): a picture's data is written straight into memory that the card fetches it from, on every system. `PS2_GPU_FRAME_IN_PLACE=0` turns it off. Without such memory the data is copied as before.
+  - Time, Monaco, NVIDIA card with Vulkan, two efficiency cores, busy server, processor time a picture: 38.3 to 36.3 ms at 1x, 49.2 to 45.1 at 2x; without the submit thread, as on Windows, 39.1 to 36.3 and 47.9 to 43.9.
+    The slowest 1 % of the pictures gained little or nothing. Whether the game holds 50 pictures a second on two slow cores is not shown.
+  - Pictures: with the version before the last, 84 of 84 the same on the NVIDIA card (Monaco 1x, Cyprus 2x). With this version, 60 of 60 the same on a software card (Sweden 1x): as it starts by itself, without the submit thread,
+    with none, with one and with three of its 16 buffers. This version on a real card is not run yet.
+  - Whether the systems offer such memory: `ps2frameplacetest` found no wrong word and no device error on GitHub's Windows machine (Direct3D 12, software card) and with Vulkan on the NVIDIA card. macOS is open. The game itself has not run on Direct3D 12 with it,
+    and how fast the processor reads this memory with a real card's Windows driver is not known.
 - **The recordings are repeatable:** played back with the software renderer they give the pictures of the original drives, 3 of 3 in Cyprus, 9 of 9 in Sweden and in Monaco.
 - **Windows, open editor:** an editor opened from the game with `keys.ini` belonged to the start program's job and was closed with it, unsaved text included. The start program and `tools/together.py` now let go once the game has ended by
   itself (found by my R: Racing Evolution port, second place by my port of the first WRC). `tests/test_windows_end.py` covers it and passed on
