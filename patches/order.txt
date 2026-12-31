@@ -159,3 +159,4 @@ late-depth-places.patch
 late-sun.patch
 pedal-stick.patch
 f1-display-settings.patch
+stop-compilers.patch
