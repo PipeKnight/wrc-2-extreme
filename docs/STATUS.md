@@ -1,5 +1,32 @@
 # WRC II Extreme — status
 
+## 2026-12-31 · Steering, and compilers after the end
+
+**The game limits the steering at speed.** Read from its memory in the United Kingdom, Crychan R, software renderer, 13 starts, both directions: with the stick at full lock the front wheels stand at about 40 degrees near a standstill, 36 at 28 km/h,
+28 at 62, 25 at 76, 22 at 90 and 17 at 110. The way from the middle to full lock takes about 28 frames, half a second, however fast the stick moves. A wheel in this port's wheel layout is a stick for the game and gets both.
+
+**It has a driver for Logitech wheels** (`LGDEV.IRX`, version 1.08 of 20 August 2002) and loads it at every start. The driver knows the product numbers of Formula Force, GT Force, Driving Force and one WingMan, not that of the Driving Force Pro.
+Not tried: what the game does with such a wheel, above all whether the half second and the limit go away. Enthusia's `usb-wheel.patch` would show it.
+
+**Compilers after the end** (`stop-compilers.patch`, from my engine ps2nr). On Linux and macOS they went on after the game was closed or killed. Tried with the real game in a window, drawn by the processor, while it translated from an empty folder:
+killed, the old build left 4 and 6 compilers, the new one none. Closed, the old build stayed in memory, unseen, for more than two minutes until I ended it, because it waited for its translation; the new one ends in 0.3 seconds. That second fault did not
+depend on the system. `ps2exitcompilerstest` checks the first one without a game. Not tried on Windows and macOS with the game.
+
+## 2026-12-31 · Whole stages at night and in the rain, and split screen
+
+**Two whole Time Trial stages** from the menu to the table of results, driven by `tools/pilot.py` with pad input only, software renderer, a picture every 200 frames, all looked at, and the whole sound recorded:
+
+| | Time | Best time | Furthest from the path |
+| --- | --- | --- | --- |
+| Sweden, night | 4:51.85 | 3:26.44 | 3.5 m |
+| New Zealand, Te Akau South, rain | 3:33.27 | 2:18.36 | 3.6 m |
+
+The five splits add up to the time in both. Headlights, snow, rain, drops on the camera, dust, crowds and pace notes look right. No start address was missed. Seven vector programs ran that no earlier run had met, all on the list that the setup prepares.
+The sound has no gap and no silence, but 3.4 % (Sweden) and 6.4 % (New Zealand) of the samples are at full scale; see 28 December for the reason. Not on a graphics card, and nobody has listened.
+
+**Split screen** with two virtual controllers (`PS2_PAD_SCRIPT`), software renderer: Head to Head, country, stage, car, both drivers, then 35 seconds of a race in Monaco, Turini/La Bollene. Both halves draw, each player drives alone, the positions change, each
+controller has its own vibration, and a car off the road is put back. Real controllers were not tried.
+
 ## 2026-12-31 · Folder choice, clean-up and Display settings
 
 **Choice of the folder on Windows.** The first start asks where the game's files go. `packaging/GameFolder.cs` and `tests/windows_folder.py` are those of my The Fast and the Furious port, by way of WRC 3 (e3ff5fa). `--move` or Shift at the start moves everything, `--where` lists it.

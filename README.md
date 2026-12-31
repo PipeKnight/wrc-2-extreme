@@ -3,13 +3,13 @@
 The beginning of an independent port of WRC II Extreme (Evolution Studios, 2002) for PlayStation 2, in Japan WRCⅡ EXTREME. The goal is a port like my
 [WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
 
-**There is nothing to download yet.** Since 29 December 2026 the European disc runs on Linux from power-on through the first stage of the championship, Turriers/Selonnet, to the finish, driven by my test driver without a
-window. A championship is saved on the memory card and goes on after a restart.
+**There is nothing to download yet.** The European disc runs on Linux from power-on through whole stages to the results, driven by my test driver: on asphalt and gravel, on snow at night and in the rain. A championship is saved on the
+memory card and goes on after a restart.
 
-- **Setup for players:** builds the game on Linux from the disc. What the ten scenes tried so far need is prepared before the first start. It was
-  killed at every step with a made-up disc on Linux: nothing kept running, and the next start went on.
-- **Not tried yet:** the game on Windows and macOS, a second controller, listening to the sound, a person at the controller.
-- **Speed:** not measured on a quiet computer yet ([figures](docs/STATUS.md)).
+- **Setup for players:** builds the game on Linux from the disc and deletes afterwards what only it needed; the compiled game takes about 50 MB. With a made-up disc it was killed at every step: nothing kept running, and the next start went on.
+- **Packages** for Windows, Linux and macOS are built and checked by GitHub without the game.
+- **Speed:** two slow processor cores and a graphics card reached 55 pictures a second and more at 1x in the three places tried, when nothing else ran on them; the game needs 50 ([figures](docs/STATUS.md)).
+- **Not tried yet:** the game itself on Windows and macOS, a real controller or wheel, listening to the sound, a person at the controller.
 
 [Status](docs/STATUS.md) says what was checked.
 
@@ -19,7 +19,7 @@ No game data is included, and none will be.
 
 | Disc | Edition | State |
 | --- | --- | --- |
-| `SCES-50934` 1.00 | Europe, original and Platinum | accepted by its serial; runs through the first stage |
+| `SCES-50934` 1.00 | Europe, original and Platinum | accepted by its serial; runs |
 | `SLPM-65284` 1.02 | Japan, WRCⅡ EXTREME by Spike. The reissue "Spike the Best" (`SLPM-65573` on the case) is the same disc and calls itself `SLPM-65284` | known from public lists; the setup names it and refuses it for now |
 | `SCES-50935` | probably no edition of its own, see [findings](docs/FINDINGS.md) | the same |
 | `SCED-51304`, `SCED-51305`, `SCED-51632` | demos | the same |
