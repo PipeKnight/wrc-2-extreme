@@ -26,6 +26,22 @@ The sound has no gap and no silence, but 3.4 % (Sweden) and 6.4 % (New Zealand) 
 
 **Split screen** with two virtual controllers (`PS2_PAD_SCRIPT`), software renderer: Head to Head, country, stage, car, both drivers, then 35 seconds of a race in Monaco, Turini/La Bollene. Both halves draw, each player drives alone, the positions change, each
 controller has its own vibration, and a car off the road is put back. Real controllers were not tried.
+A controller that is pulled out pauses the race with "A controller has become detached"; plugged in again, the game says so and its menu opens. Driving on after that was not tried.
+
+**After the results:** "continue" leads to the replay. From there Start leads to the main menu, without an offer to save. Select, "save replay" saved the drive in New Zealand on a blank card, which the game formats first. After a start from power-on
+Archives listed and loaded it, and it played for the 49 seconds that were recorded, with rain, headlights and changing cameras. It was not compared with the drive up to the finish.
+
+**From a drive back to the main menu** (Start, "Exit to main menu", where "Are you sure?" begins with NO), software renderer, a virtual controller that only holds the accelerator, a picture every 50 or 100 frames, no fault seen and no start address missed:
+
+| Mode | Begun | Drive |
+| --- | --- | --- |
+| Quick Race, Cyprus | main menu | 28 s |
+| Head to Head, Monaco | main menu | 35 s |
+| WRC Challenge, Monaco | main menu | 21 s |
+| Custom Rally, Monaco | main menu, through the editor and the service area | 26 s |
+| Time Trial, United Kingdom | state just before the start | 21 s |
+| World Rally Championship, Monaco | state in the stage | 20 s |
+| Custom Championship | main menu, up to the service area | not yet |
 
 ## 2026-12-31 · Folder choice, clean-up and Display settings
 
@@ -111,7 +127,8 @@ lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0
   Played at 50 a second with two pictures in hand, the second round would lose this much of 10.8 seconds: Monaco 0.15 and 0.45, Cyprus 0.01 and 0.06, Sweden nothing. In that round
   pictures 8382 to 8440 of Monaco took 23 to 25 ms. That is no slow place: measured again with counters for every wait (31 December, two rounds) they took 15.8 and 17.4 ms on average. Without the submit thread, as on Windows, they took 21.8 and
   25.9 ms, but other programs had 27 to 29 % of the two cores and no half second was calm. Five more rounds on the same day: at equal foreign load (25 to 29 %) 48.0, 48.5 and 48.3 pictures a second as on Windows
-  and 49.5 and 48.2 in the usual mode. Four calm half seconds as on Windows, all after picture 8511 and so without the sun, had 57.8 to 59.8. The part with the sun has no calm half second as on Windows yet. While the sun may be in view (pictures 8286 to 8507) the game still waits once a picture for the card's answer, 3 to 4 ms on average
+  and 49.5 and 48.2 in the usual mode. Four calm half seconds as on Windows, all after picture 8511 and so without the sun, had 57.8 to 59.8. A third series, with 28 to 38 % foreign load, had 38.9 to 44.7 as on Windows (five rounds) and 42.7 to 45.0 in the usual mode (three), and one calm half second
+  with 53.9. The part with the sun has no calm half second as on Windows yet; this needs a quiet machine. While the sun may be in view (pictures 8286 to 8507) the game still waits once a picture for the card's answer, 3 to 4 ms on average
   in the usual mode and about 7 with `PS2_LATE_DEPTH=0`. Not measured: 2x and higher, Direct3D 12, a real weak PC, rain, split screen, whole stages. The older tables here and above did not see the load of other programs and are only good for comparing two versions side by side.
 - **Tried without gain:** translating the game's code with `-O2` or `-O3` (0.6 % fewer instructions, same results, 15 to 36 seconds longer setup) and smaller buffers between the threads (32 to 8, 4 or 2 MB).
 - **Where the time goes:** Monaco at 1x with the card, before the patches below, 44.5 ms a picture: copying and clearing memory 10.5, programs of the second vector unit 7.4, drawing commands 5.9, the game's own code 4.9, tile lists 4.0, data
@@ -267,7 +284,7 @@ A trace of every voice over the start line and the first five seconds of driving
 ten times full scale; they do not all fall together, so the real sum is lower. Both master volumes are at their highest (`0x3FFF`), there is no reverb and no volume sweep. The game asks for this level, and a console's sound chip
 cuts the sum at full scale as well. WRC-Recomp's author saw the sum pass full scale at the same place in the first game. Nothing was changed.
 
-- **For players:** the port's own headroom setting (3 to 12 dB, off by default) lowers the sum before it is cut. How much of the clipping it removes here was not measured.
+- **For players:** the port's own headroom setting (3 to 12 dB, off by default) lowers the sum before it is cut. Measured on 31 December with the whole rainy stage in New Zealand, the same drive twice: 6.39 % of the samples at full scale without it, 0.05 % with 6 dB. It is off by default, as a console cuts the sum too.
 - **Not checked:** a recording of a console, and listening.
 
 ## 2026-12-28 · The dim picture is the game's own look
