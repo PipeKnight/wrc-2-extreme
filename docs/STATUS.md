@@ -22,7 +22,16 @@ depend on the system. `ps2exitcompilerstest` checks the first one without a game
 | New Zealand, Te Akau South, rain | 3:33.27 | 2:18.36 | 3.6 m |
 
 The five splits add up to the time in both. Headlights, snow, rain, drops on the camera, dust, crowds and pace notes look right. No start address was missed. Seven vector programs ran that no earlier run had met, all on the list that the setup prepares.
-The sound has no gap and no silence, but 3.4 % (Sweden) and 6.4 % (New Zealand) of the samples are at full scale; see 28 December for the reason. Not on a graphics card, and nobody has listened.
+The sound has no gap and no silence, but 3.4 % (Sweden) and 6.4 % (New Zealand) of the samples are at full scale; see 28 December for the reason. Nobody has listened.
+
+**The same drives on the NVIDIA card** (Vulkan, 1x, `PS2_GPU_SUBMIT_THREAD=0` as on Windows, the recorded pad input), every 200th picture against the processor's:
+
+| | Pictures | Pixels clearly different (more than 24 of 255), mean | At most |
+| --- | --- | --- | --- |
+| New Zealand, start to results | 72 | 0.02 % | 0.3 %, in the menu |
+| Sweden, without the last 900 or so pictures before the finish | 81 | 0.03 % | 0.3 %, in the menu |
+
+The times in New Zealand are the same too. No start address missed, no error of the card. At 2x the first 36 pictures of New Zealand (up to 1:39 of the drive) show the same with finer edges. Not with Direct3D 12.
 
 **Split screen** with two virtual controllers (`PS2_PAD_SCRIPT`), software renderer: Head to Head, country, stage, car, both drivers, then 35 seconds of a race in Monaco, Turini/La Bollene. Both halves draw, each player drives alone, the positions change, each
 controller has its own vibration, and a car off the road is put back. Real controllers were not tried.
@@ -41,7 +50,7 @@ Archives listed and loaded it, and it played for the 49 seconds that were record
 | Custom Rally, Monaco | main menu, through the editor and the service area | 26 s |
 | Time Trial, United Kingdom | state just before the start | 21 s |
 | World Rally Championship, Monaco | state in the stage | 20 s |
-| Custom Championship | main menu, up to the service area | not yet |
+| Custom Championship, Monaco | main menu, through the editor and the service area | 26 s |
 
 ## 2026-12-31 · Folder choice, clean-up and Display settings
 
