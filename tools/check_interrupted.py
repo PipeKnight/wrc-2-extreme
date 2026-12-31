@@ -19,9 +19,12 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+import desktop  # noqa: E402
 STEPS = [("Reading ", 0.3), ("Unpacking the sources", 0.7), ("Building the translator, 1 of", 0.5), (r"Building the translator, (\d+) of \1$", 2), ("Compiling the game, ", 5),
          (r"progress 0\.1\d Compiling", 0.2), (r"progress 0\.2\d Compiling", 0.2), ("Translating the unpacked game", 0.5), ("Translating the unpacked game", 3),
          ("Adding the first vector unit", 0.1), ("Preparing the vector programs, ", 0.5), ("Checking the vector programs", 0.3), ("Preparing the graphics card", 0.3)]
+CLEANING = "Deleting what only the setup needed"  # the game is ready before this step
+STEPS += [(CLEANING, 0.1), (CLEANING, 0.6)]
 if os.name == "nt":
     STEPS[:0] = [("Downloading build tools, ", 1), ("^  unpacking", 0.5), ("CMake", 0.5)]
 
@@ -120,15 +123,25 @@ def main():
                 if code:
                     break
             if hit and not code:  # without a graphics card its step is over at once
-                if where != STEPS[-1][0]:
+                if where not in ("Preparing the graphics card", CLEANING):
                     faults.append(f"{where}: ended before it was closed")
                 for ready in data.glob("cache/setup/*/ready.json"):
                     ready.unlink()
             time.sleep(3)
             if still := left(marker):
                 faults.append(f"{where}: still running: {still}")
-            if list(data.glob("cache/setup/*/ready.json")):
-                faults.append(f"{where}: an unfinished build counts as ready")
+            for ready in data.glob("cache/setup/*/ready.json"):
+                # Without a graphics card its step is over at once, and the kill meets the clean-up behind it. Then the game has to be whole.
+                if where not in ("Preparing the graphics card", CLEANING) or not desktop.installed(ready.parent):
+                    faults.append(f"{where}: an unfinished build counts as ready")
+                if where == CLEANING:  # the next start has nothing to build and ends the clean-up, unless the kill came just after its end
+                    done = (ready.parent / "tidied.txt").is_file()
+                    code, _, lines, wrong = start([*command, "--prepare"])
+                    faults += [f"after a clean-up that was closed: {w}" for w in wrong]
+                    if code or "Using the verified build" not in lines or (CLEANING in lines) == done or not (ready.parent / "tidied.txt").is_file():
+                        faults.append(f"{where}: the next start did not end the clean-up, exit {code}")
+                    faults += [f"{where}: left behind: {f.name}" for f in ready.parent.iterdir() if f.name.startswith(("tmp", "spare", "spent"))]
+                ready.unlink()  # so that the next start builds again
         code, _, lines, wrong = start([*command, "--prepare"])
         faults += wrong
         if code or not list(data.glob("cache/setup/*/ready.json")):

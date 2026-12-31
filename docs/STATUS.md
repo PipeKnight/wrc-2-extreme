@@ -16,7 +16,9 @@ In weather 2 eleven rallies are at night with headlights; Argentina, Kenya and S
 and are saved, and less input lag still applies after a restart. With less input lag on and off nothing hung during quick save, quick load, full screen, menu, hidden window and quitting (WebGPU). Not tried: a real screen, a graphics card, Direct3D 12, changing the window size in the game. The speed line covers part of the game's own time in the
 upper right corner.
 
-**GitHub runs** no longer fail because recomplauncher.com is down or because AppImage's tools were replaced (`tools/check_schema.py` and the fixed versions of the tools, from Rumble Racing). A finished AppImage has to hold exactly the files it was made from. A unit test compares every file that the workflow names with those in Git: the first run after this change was red because `tests/windows_launcher.py` was missing.
+**GitHub runs** no longer fail because recomplauncher.com is down or because AppImage's tools were replaced (`tools/check_schema.py` and the fixed versions of the tools, from Rumble Racing). A finished AppImage has to hold exactly the files it was made from. A unit test compares every file that the workflow names with those in Git: the first run after this change was red because `tests/windows_launcher.py` was missing. The second was red on Linux in `tools/check_interrupted.py`: without a graphics card the kill met the new clean-up. The game is whole there, so the check now
+  accepts a receipt at that point if every file in it is right, and closes the clean-up on purpose too. A clean-up that was closed could leave a temporary folder; the next setup deletes it. My own run did not show the red result again, neither before nor after the
+  change; a unit test with such a folder fails without it, and a stand-in for the setup met both sides of the clean-up's end and three faults.
 
 ## 2026-12-30 · Accelerator and brake are switches
 
@@ -79,8 +81,11 @@ lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0
   | Cyprus | 52.7 (only 2 seconds) / 57.1 | 57.5 / 61.4 |
   | Sweden | 71.9 / 68.7 | 71.2 / 77.7 |
 
-  Played at 50 a second with two pictures in hand, the second round would lose this much of 10.8 seconds: Monaco 0.15 and 0.45, Cyprus 0.01 and 0.06, Sweden nothing. The slow part of Monaco is pictures 8382 to 8440, 23 to 25 ms: there the processor has less to do than
-  elsewhere, so something waits. Not measured: 2x and higher, Direct3D 12, a real weak PC, rain, split screen, whole stages. The older tables here and above did not see the load of other programs and are only good for comparing two versions side by side.
+  Played at 50 a second with two pictures in hand, the second round would lose this much of 10.8 seconds: Monaco 0.15 and 0.45, Cyprus 0.01 and 0.06, Sweden nothing. In that round
+  pictures 8382 to 8440 of Monaco took 23 to 25 ms. That is no slow place: measured again with counters for every wait (31 December, two rounds) they took 15.8 and 17.4 ms on average. Without the submit thread, as on Windows, they took 21.8 and
+  25.9 ms, but other programs had 27 to 29 % of the two cores and no half second was calm. Five more rounds on the same day: at equal foreign load (25 to 29 %) 48.0, 48.5 and 48.3 pictures a second as on Windows
+  and 49.5 and 48.2 in the usual mode. Four calm half seconds as on Windows, all after picture 8511 and so without the sun, had 57.8 to 59.8. The part with the sun has no calm half second as on Windows yet. While the sun may be in view (pictures 8286 to 8507) the game still waits once a picture for the card's answer, 3 to 4 ms on average
+  in the usual mode and about 7 with `PS2_LATE_DEPTH=0`. Not measured: 2x and higher, Direct3D 12, a real weak PC, rain, split screen, whole stages. The older tables here and above did not see the load of other programs and are only good for comparing two versions side by side.
 - **Tried without gain:** translating the game's code with `-O2` or `-O3` (0.6 % fewer instructions, same results, 15 to 36 seconds longer setup) and smaller buffers between the threads (32 to 8, 4 or 2 MB).
 - **Where the time goes:** Monaco at 1x with the card, before the patches below, 44.5 ms a picture: copying and clearing memory 10.5, programs of the second vector unit 7.4, drawing commands 5.9, the game's own code 4.9, tile lists 4.0, data
   transfer between the units and threads 3.1, graphics driver 1.6, first vector unit 1.2, I/O processor and sound 0.9, the rest 5.0. The largest single copy hands each picture's data to the card (3.7).
