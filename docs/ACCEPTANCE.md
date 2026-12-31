@@ -5,6 +5,7 @@ All items are open unless a dated entry in STATUS.md records the evidence.
 - [ ] Disc recognised by contents; another game is refused with its name; an image with unknown sums is accepted
 - [ ] Boots to the title and menu with repeatable captures
 - [ ] A gravel, a tarmac and a snow stage from start to finish with pad input only; pace notes match corners, splits agree with the classification
+- [ ] A stage in the rain and one in the dark, if the game has one, with the number of vector programs that were interpreted or compiled late. In the first WRC such stages start programs at places that no dry stage in daylight uses (found by WRC-Recomp, d5f953a); interpreted, they were several times slower. The game's texts name weather per stage and a "hidden weather"
 - [ ] Result and a rally in progress survive a full restart
 - [ ] Speech, engine, effects and film sound; a sane number of voice starts a second
 - [ ] Classic pad, analog triggers, wheel and pedals through the guest pad protocol; keyboard keys against the game's own controller page

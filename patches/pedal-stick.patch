@@ -1,0 +1,127 @@
+Triggers as analog pedals in a game whose buttons are switches but whose right stick is a pedal
+
+WRC II Extreme takes Cross and Square only as pressed or not. Its right stick accelerates and brakes, too, evenly from about a third of its way on.
+In the racing trigger layout and with a wheel a partly pressed pedal now goes there. A pedal pressed all the way stays the button, so both pedals work
+together. PS2_PAD_PEDAL_STICK=40 turns it on and says where the game begins to listen; without it nothing changes. Any game with such a stick can use it.
+
+Test: ps2padtest with that setting and the racing layout.
+
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+index 210a72a..3e90ff1 100644
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -640,6 +640,41 @@ void test_key_layout() {
+     check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
+ }
+ 
++// PS2_PAD_PEDAL_STICK=40 with the racing layout: partly pressed triggers move the right stick.
++int test_pedal_stick() {
++    std::printf("triggers on the right stick\n");
++    set_up_pad(0);
++    plug(0), pump();
++    const auto sent = [](int brake, int gas, std::uint32_t want, int ry, const char *what) {
++        trigger(0, SDL_CONTROLLER_AXIS_TRIGGERLEFT, brake), trigger(0, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, gas);
++        const auto a = poll_state(0);
++        const bool full = (!(want & 0x4000u) || a[15] == 255) && (!(want & 0x8000u) || a[16] == 255);
++        check(buttons(a) == want && std::abs(a[6] - ry) <= 1 && a[5] == 0x80 && a[7] == 0x80 && a[8] == 0x80 && full, "%s: buttons %04X, right stick %d (expected %04X, %d)", what, buttons(a),
++              a[6], want, ry);
++    };
++    sent(0, 0, 0, 128, "nothing");
++    sent(0, 1000, 0, 128, "a trigger that is hardly touched");
++    sent(0, 2100, 0, 128 - 45, "accelerator, the lightest press");
++    sent(0, 16384, 0, 128 - 83, "accelerator, half way");
++    sent(0, 32000, 0, 128 - 125, "accelerator, almost all the way");
++    sent(0, 32767, 0x4000, 128, "accelerator, all the way: Cross");
++    sent(2100, 0, 0, 128 + 45, "brake, the lightest press");
++    sent(16384, 0, 0, 128 + 83, "brake, half way");
++    sent(32767, 0, 0x8000, 128, "brake, all the way: Square");
++    sent(16384, 32767, 0x4000, 128 + 83, "brake half way, accelerator all the way");
++    sent(32767, 16384, 0x8000, 128 - 83, "brake all the way, accelerator half way");
++    sent(16384, 20000, 0x4000, 128 + 83, "both partly, the accelerator more than half");
++    sent(16384, 8000, 0, 128 + 83, "both partly, the accelerator less than half");
++    trigger(0, SDL_CONTROLLER_AXIS_TRIGGERLEFT, 0);
++    button(0, SDL_CONTROLLER_BUTTON_A, true);
++    sent(0, 16384, 0x4000, 128, "Cross itself and the trigger half way: Cross");
++    button(0, SDL_CONTROLLER_BUTTON_A, false);
++    sent(0, 0, 0, 128, "released");
++    std::printf("pad test: %d checks, %d failed\n", g_checks, g_failed);
++    std::fflush(stdout);
++    std::_Exit(g_failed ? 1 : 0);
++}
++
+ int main() {
+     std::setvbuf(stdout, nullptr, _IONBF, 0);
+     SDL_SetMainReady();
+@@ -655,6 +690,7 @@ int main() {
+     ps2::iop::sio2::reset();
+     if (wheel::enabled()) return test_wheel();
+     pump();
++    if (SDL_getenv("PS2_PAD_PEDAL_STICK")) return test_pedal_stick();
+ 
+     std::printf("port 1 with no controller (the keyboard drives it)\n");
+     {
+diff --git a/host/pedal_stick.hpp b/host/pedal_stick.hpp
+new file mode 100644
+index 0000000..37f64a8
+--- /dev/null
++++ b/host/pedal_stick.hpp
+@@ -0,0 +1,39 @@
++#pragma once
++// A game whose Cross and Square are switches but whose right stick is an analog pedal too, up the accelerator and down the brake (WRC II Extreme).
++// PS2_PAD_PEDAL_STICK=FIRST sends a partly pressed trigger or wheel pedal there. FIRST is how far from the middle, 1 to 126, the game begins to
++// listen: the pedal's way is spread from there to the end, so a light press does something. A pedal pressed all the way stays the button, and so does
++// everything on the face buttons and keys. Without the setting nothing changes.
++#include "ps2/os.hpp"
++
++#include <cstdint>
++#include <cstdlib>
++
++namespace pedal_stick {
++
++inline int first() {
++    static const int value = [] {
++        const int v = std::atoi(ps2::os::env("PS2_PAD_PEDAL_STICK").c_str());
++        return v >= 1 && v <= 126 ? v : 0;
++    }();
++    return value;
++}
++
++// brake and gas: the pressures of Square and Cross, 255 for a pedal pressed all the way and for a button. One stick cannot do both: with both pedals
++// partly pressed the brake has it, and the accelerator counts as pressed from half its way on.
++inline void apply(std::uint16_t &pressed, std::uint8_t &brake, std::uint8_t &gas, std::uint8_t &ry, int first) {
++    constexpr std::uint16_t kCross = 1u << 14, kSquare = 1u << 15;
++    const bool braking = (pressed & kSquare) && brake < 255, driving = (pressed & kCross) && gas < 255;
++    if (!first || (!braking && !driving)) return;
++    const auto way = [&](int pressure) { return first + pressure * (127 - first) / 254; };
++    if (braking) {
++        ry = static_cast<std::uint8_t>(128 + way(brake));
++        pressed &= static_cast<std::uint16_t>(~kSquare);
++        if (driving && gas < 128) pressed &= static_cast<std::uint16_t>(~kCross);
++    } else {
++        ry = static_cast<std::uint8_t>(128 - way(gas));
++        pressed &= static_cast<std::uint16_t>(~kCross);
++    }
++    brake = gas = 255;  // what is left of the two is a button
++}
++
++}  // namespace pedal_stick
+diff --git a/host/window.cpp b/host/window.cpp
+index 428183e..ba709d9 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -52,6 +52,7 @@
+ 
+ #include "full_screen.hpp"
+ #include "keymap.hpp"
++#include "pedal_stick.hpp"
+ #include "pad_guess.hpp"
+ #include "pad_ports.hpp"
+ #include "quickmenu.hpp"
+@@ -1013,6 +1014,7 @@ void poll_port(int port) {
+         rumble(port);  // while the game waits its rumble is not sent again, so it stops after 200 ms
+     }
+     if (port == 0) wheel_force::poll(g_window, g_menu.is_open() || g_block_input[port], pressed, lx, r2, l2);
++    if (racing) pedal_stick::apply(pressed, l2, r2, ry, pedal_stick::first());
+     static std::uint64_t last[2] = {~0ull, ~0ull};
+     const std::uint64_t state = pressed | (static_cast<std::uint64_t>(rx) << 16) | (static_cast<std::uint64_t>(ry) << 24) | (static_cast<std::uint64_t>(lx) << 32) |
+                                 (static_cast<std::uint64_t>(ly) << 40) | (static_cast<std::uint64_t>(l2) << 48) | (static_cast<std::uint64_t>(r2) << 56);

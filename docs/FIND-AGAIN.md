@@ -23,7 +23,7 @@ RecompLauncher tools. `probe.py`, `pilot.py` (it takes the car's address as an o
 | 9 | 16:9 | `game-format.patch` finds the option by code with 0.75 and 0.5625, two known forms | It does nothing if neither form is there. WRC 1 uses 4/3 and 16/9, so expect a third form |
 | 10 | Wide race camera | `wrc-wide-camera.patch` finds one function by its instructions; off by default | Leave off; other patches need its lines |
 | 11 | Shadows, headlamps, road filter | `shadow-*`, `light-receiver-depth` (WRC 4 only), `road-filter`, `axis` | Compare pictures with and without on the graphics card at 1x and 2x, against the software renderer |
-| 12 | Keys, triggers, wheel | Cross and Square, `driving-keys.patch` | Read the game's own controller page before the labels are kept. Both pedals are switches in the usual setup (STATUS, 30 December): the right stick accelerates and brakes too: measure its range |
+| 12 | Keys, triggers, wheel | Cross and Square, `driving-keys.patch` | Read the game's own controller page before the labels are kept. Cross and Square are switches, the right stick is an even pedal from 40 of 127 on (STATUS): `PS2_PAD_PEDAL_STICK` |
 | 13 | Scenes for timing | `tests/perf.json` with two recorded scenes | A start and a crowded place, after step 6 |
 | 14 | Sums and lists | `PROGRAMS` in `tools/game.py`, tests with capture sums | After the first proven run. They never decide whether a disc is accepted |
 

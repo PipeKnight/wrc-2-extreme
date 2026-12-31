@@ -9,7 +9,7 @@ Measured by my session for Kaido Racer, with the pressure bytes of the pad in a 
 - With 128 and 255 the whole memory is the same. A shorter look at the accelerator in Sweden gave the same.
 - The same method finds an even range in WRC 3 and WRC 4, so it does see a game that reads pressure.
 
-So triggers work as switches here, however far they are pulled, and the game must not be described as having analog pedals yet.
+So on these buttons triggers work as switches, however far they are pulled. The right stick is a real pedal, see below.
 
 The game's own page (Options, Global Control, Controller functions), looked at in pictures from the main menu:
 
@@ -21,7 +21,14 @@ The game's own page (Options, Global Control, Controller functions), looked at i
 | Steering | Left analog stick, or the directional buttons |
 
 There is one layout and no option for analog pedals. The other entries are gears, vibration, the list of supported controllers (DualShock 2, Logitech Driving Force, Speedster 2) and a gear stick for the Speedster 2. The lines below "Change view" have not
-been read. Whether the right stick is an even pedal has not been measured.
+been read. 
+
+**The right stick is an analog pedal** (measured by my session for Kaido Racer in Cyprus, Sweden and Monaco, software renderer, 17 positions each way, distance from the middle 0 to 127): up accelerates, down brakes and reverses, left and right do nothing. Up to 32 nothing
+happens, at 40 the accelerator starts at once with 32 % and rises evenly to 100 % at 127, within one per cent the same on all three stages. The brake seems to be the same kind of pedal; that is a conclusion from how the car slows down.
+Stick and button work together (Cyprus, from 28 mph, 80 pictures): Cross alone 64 mph, with the stick 48 down 48 mph and the brake lights on, with the stick fully down 21, Cross with Square 22, Square with the stick fully up 23.
+
+**So the racing trigger layout and wheels are analog now** (`pedal-stick.patch`): a partly pressed pedal moves the stick, spread from 40 to 127, and one pressed all the way stays the button. With both partly pressed the brake has the stick and the accelerator counts as
+pressed from half its way on. Tested with a virtual controller through the pad protocol (`ps2padtest`); not yet played with a real controller or wheel. The game gives nothing below about a third of a pedal.
 
 ## 2026-12-30 · Letters in the folder's name
 
