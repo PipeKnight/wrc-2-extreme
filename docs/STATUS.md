@@ -29,9 +29,10 @@ The sound has no gap and no silence, but 3.4 % (Sweden) and 6.4 % (New Zealand) 
 | | Pictures | Pixels clearly different (more than 24 of 255), mean | At most |
 | --- | --- | --- | --- |
 | New Zealand, start to results | 72 | 0.02 % | 0.3 %, in the menu |
-| Sweden, without the last 900 or so pictures before the finish | 81 | 0.03 % | 0.3 %, in the menu |
+| Sweden, start to shortly before the finish | 81 | 0.03 % | 0.3 %, in the menu |
+| Sweden, from a state before the finish to the results | 12 | 0.02 % | 0.1 % |
 
-The times in New Zealand are the same too. No start address missed, no error of the card. At 2x the first 36 pictures of New Zealand (up to 1:39 of the drive) show the same with finer edges. Not with Direct3D 12.
+All times are the same too. No start address missed, no error of the card. At 2x the whole stage in New Zealand (70 pictures) shows the same with finer edges. Not with Direct3D 12.
 
 **Split screen** with two virtual controllers (`PS2_PAD_SCRIPT`), software renderer: Head to Head, country, stage, car, both drivers, then 35 seconds of a race in Monaco, Turini/La Bollene. Both halves draw, each player drives alone, the positions change, each
 controller has its own vibration, and a car off the road is put back. Real controllers were not tried.
