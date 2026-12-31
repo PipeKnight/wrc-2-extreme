@@ -27,7 +27,8 @@ APP_ID = f"io.github.PipeKnight.{NAME}"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/vectors.py", "tools/vu0.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/game.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/tidy.py", "tools/together.py", "tools/vectors.py", "tools/vu0.py",
+         "tools/windows-tools.txt",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
@@ -48,6 +49,8 @@ def portable_installer(source):
     script = (source / "scripts/portable.ps1").read_text(encoding="utf-8-sig")
     script = script[script.index("param("):]
     script = script.replace("$repo = Split-Path -Parent $PSScriptRoot", "$repo = Split-Path -Parent $Dir")
+    # -Play: only what a finished game needs; tools/tidy.py deletes the rest after the setup
+    script = script.replace("param(\n", "param(\n    [switch]$Play,\n", 1)
     script = script[:script.index("    @{ Name = 'mingit'")].rstrip().removesuffix(",") + "\n" + script[script.index(")\n# Space to have free"):]
     script = script[:script.index("    if ($tool.Name -eq 'mingit')")] + script[script.index("    Set-Content -LiteralPath (Marker $tool)"):]
     script = script[:script.index("function Write-EnvFiles")] + script[script.index("function Show-Version"):]
@@ -62,6 +65,18 @@ def portable_installer(source):
     if script.count(old) != 1:
         raise RuntimeError("The runtime's tool installer has changed")
     script = script.replace(old, new)
+    script = script.replace("\n# Space to have free", "\nif ($Play) { $tools = @($tools | Where-Object { 'llvm-mingw', 'python' -contains $_.Name }) }\n# Space to have free", 1)
+    # an update brings back CMake and Ninja only and compiles the game anew, which takes less than a first setup
+    script = script.replace("            if ($free -lt $neededBytes) {", "            if (-not ($todo | Where-Object { $_.Name -eq 'llvm-mingw' })) { $neededBytes = 1GB }\n"
+                            "            if ($free -lt $neededBytes) {", 1)
+    for name in ("cmake", "ninja"):
+        script = script.replace(f"    Show-Version '{name}'", f"    if (-not $Play) {{ Show-Version '{name}'", 1)
+    script = "\n".join(line + " }" if line.startswith("    if (-not $Play) { Show-Version") else line for line in script.splitlines())
+    pinned = [line.split("\t")[2] for line in (ROOT / "tools/windows-tools.txt").read_text().splitlines() if line.startswith("tool\t")]
+    if len(pinned) != 3 or not all(digest in script for digest in pinned):
+        raise RuntimeError("The runtime installs other tools than tools/windows-tools.txt lists; make it anew with tools/tidy.py")
+    if script.count("$Play") != 4 or script.count("$neededBytes = 1GB") != 1:
+        raise RuntimeError("The runtime's tool installer has changed")
     if "bypass" in script.lower() or script.count("    @{ Name = '") != 4:
         raise RuntimeError("The runtime's tool installer has changed")
     return script + "\n"
@@ -129,9 +144,10 @@ def windows(stage, app, output):
                 archive.write(file, file.relative_to(app / "support"))
     compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     program = output / f"{NAME}-Windows-x64.exe"
-    (stage / "Launcher.cs").write_bytes(stamped("Launcher.cs"))
-    run(compiler, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll",
-        "/r:System.IO.Compression.FileSystem.dll", f"/win32icon:{PACKAGING / 'icon.ico'}", f"/resource:{payload},Support", f"/out:{program}", stage / "Launcher.cs")
+    for name in ("Launcher.cs", "GameFolder.cs"):
+        (stage / name).write_bytes(stamped(name))
+    run(compiler, "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.IO.Compression.dll",
+        "/r:System.IO.Compression.FileSystem.dll", f"/win32icon:{PACKAGING / 'icon.ico'}", f"/resource:{payload},Support", f"/out:{program}", stage / "Launcher.cs", stage / "GameFolder.cs")
     bundle = output / f"{NAME}-Easy-Setup-Windows-x64.zip"
     with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(program, program.name)
@@ -165,6 +181,17 @@ def windows(stage, app, output):
     return [program, bundle]
 
 
+def tree(folder):
+    """Every file below FOLDER with its hash and whether it can be started, and where its links lead."""
+    return {f.relative_to(folder).as_posix(): os.readlink(f) if f.is_symlink() else (digest(f), os.access(f, os.X_OK)) for f in folder.rglob("*") if f.is_symlink() or f.is_file()}
+
+
+def different(one, two):
+    """The files and links that are not the same in both folders, or only in one."""
+    one, two = tree(one), tree(two)
+    return sorted(name for name in one.keys() | two.keys() if one.get(name) != two.get(name))
+
+
 def linux(stage, app, output, cache):
     (app / "AppRun").write_bytes(text(PACKAGING / "AppRun"))
     (app / "AppRun").chmod(0o755)
@@ -178,11 +205,11 @@ def linux(stage, app, output, cache):
     (app / ".DirIcon").symlink_to(f"{PROJECT}.png")
     (app / "usr/share/metainfo").mkdir(parents=True)
     (app / f"usr/share/metainfo/{APP_ID}.appdata.xml").write_bytes(stamped("appdata.xml"))
-    source = "https://github.com/AppImage/"
-    tool = backend.fetch(cache, "appimagetool", source + "appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage",
-                         "e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03")
-    runtime = backend.fetch(cache, "runtime-x86_64", source + "type2-runtime/releases/download/continuous/runtime-x86_64",
-                            "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46")
+    source = "https://github.com/AppImage/"  # releases with a number: the files of "continuous" are replaced now and then, and then the hashes no longer fit
+    tool = backend.fetch(cache, "appimagetool-1.9.1", source + "appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage",
+                         "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0")
+    runtime = backend.fetch(cache, "runtime-20251108-x86_64", source + "type2-runtime/releases/download/20251108/runtime-x86_64",
+                            "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d")
     tool.chmod(0o755)
     os.environ.update(ARCH="x86_64", APPIMAGE_EXTRACT_AND_RUN="1")
     image, bundle = output / f"{NAME}-Linux-x64.AppImage", output / f"{NAME}-Linux-x64.tar.gz"
@@ -191,7 +218,16 @@ def linux(stage, app, output, cache):
         archive.add(app, arcname=NAME)
     run("tar", "-xzf", bundle, "-C", stage)
     smoke(stage / NAME / "AppRun", stage)
-    smoke(image, stage)
+    smoke(image, stage)  # unpacked to a temporary folder, as on a system without FUSE
+    del os.environ["APPIMAGE_EXTRACT_AND_RUN"]
+    subprocess.run([image.resolve(), "--appimage-extract"], cwd=stage, check=True, stdout=subprocess.DEVNULL)
+    if other := different(stage / "squashfs-root", app):
+        raise RuntimeError(f"{image.name} holds other files than it was made from: {', '.join(other[:9])}")
+    if os.access("/dev/fuse", os.R_OK | os.W_OK) and (shutil.which("fusermount3") or shutil.which("fusermount")):
+        smoke(image, stage)  # mounted, as on most players' systems
+        print(f"{image.name}: also starts mounted", flush=True)
+    else:
+        print(f"{image.name}: NOT tried mounted, this system has no FUSE", flush=True)
     return [image, bundle]
 
 

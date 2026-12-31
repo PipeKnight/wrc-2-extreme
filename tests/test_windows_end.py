@@ -38,7 +38,8 @@ class WindowsEnd(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(folder.cleanup)
         root = cls.root = Path(folder.name)
-        (root / "Launcher.cs").write_bytes((ROOT / "packaging/Launcher.cs").read_bytes().replace(b"@NUMBER@", b"1.0.0").replace(b"@VERSION@", b"1.0.0"))
+        for name in ("Launcher.cs", "GameFolder.cs"):
+            (root / name).write_bytes((ROOT / "packaging" / name).read_bytes().replace(b"@NUMBER@", b"1.0.0").replace(b"@VERSION@", b"1.0.0"))
         (root / "Helper.cs").write_text(HELPER)
         with zipfile.ZipFile(root / "support.zip", "w") as archive:
             archive.writestr("portable.ps1", INSTALLER)
@@ -49,7 +50,7 @@ class WindowsEnd(unittest.TestCase):
         compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
         for command in ([f"/out:{portable / 'python/python.exe'}", "Helper.cs"],
                         ["/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll", "/resource:support.zip,Support",
-                         "/out:launcher.exe", "Launcher.cs"]):
+                         "/out:launcher.exe", "Launcher.cs", "GameFolder.cs"]):
             subprocess.run([compiler, "/nologo", "/platform:x64", *command], cwd=root, stdin=subprocess.DEVNULL, check=True)
         kernel = cls.kernel = ctypes.WinDLL("kernel32")
         kernel.OpenProcess.restype = ctypes.c_void_p

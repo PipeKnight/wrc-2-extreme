@@ -32,6 +32,22 @@ python3 -B tools/disc.py IMAGE    # describe an image and say whether the setup 
 python3 -B -m unittest discover -s tests
 ```
 
+## Where the files go
+
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it removes the game. The program says at the start where it is.
+
+- **Windows:** the first start asks for the folder, shows the free space of the drive and suggests `WRC2ExtremeRecomp` beside the program. To move it, hold Shift while you start the
+  program, or start it with `--move`. A small file `WRC2ExtremeRecomp.txt` in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists where everything is.
+- **Linux:** `~/.local/share/WRC2ExtremeRecomp`. **macOS:** `~/Library/Application Support/WRC2ExtremeRecomp`. `WRC2_EXTREME_DATA` or `--data-dir` names another folder.
+- **RecompLauncher** keeps it in `recompdata` inside the game's folder.
+
+When the game is ready, the setup deletes what only it needed. The compiler stays, because the game compiles code that turns up late.
+
+## Picture
+
+F1, or Select and Start together, opens the menu. **Display settings** there has full screen, the window size, VSync, less input lag and a line with the pictures a second. The choices are kept in `keys.ini`.
+What the start sets, such as `--vsync` or `--size`, wins over them.
+
 ## Saving
 
 The game asks whether it may format a new memory card, and the answer NO is chosen first. Press left for YES, otherwise nothing is saved. It saves a championship after a rally, under "Save & continue", with a name of at least one letter.
@@ -55,7 +71,8 @@ Images, the boot program, generated code, saves and captures stay under `local/`
   layouts of controllers that SDL itself does not know, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
 - The projects in [docs/FINDINGS.md](docs/FINDINGS.md) for what they found out. No code of theirs is in here.
 - The player setup, the packaging, `tools/vectors.py` and most of `patches/` come from my other PS2 ports, first of all WRC 3 and [WRC: World Rally Championship](https://github.com/PipeKnight/wrc-1); the refusal of a second start comes
-  from TOCA Race Driver and Battle Gear 3.
+  from TOCA Race Driver and Battle Gear 3, the page "Display settings" from Battle Gear 3, the choice of the folder and the clean-up after the setup from The Fast and the Furious, by way of
+  WRC 3, and the checks of the launcher profile and of the AppImage from Rumble Racing.
 
 The setup downloads the rest to the player's computer; none of it is in this repository, and each part keeps its own licence: wgpu-native, SDL2 and on Windows the DirectX shader
 compiler; as build tools on Windows llvm-mingw, CMake, Ninja and Python, on Linux systems without any the packages listed in `tools/linux-sdk.explicit` from

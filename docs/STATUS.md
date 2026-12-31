@@ -1,5 +1,23 @@
 # WRC II Extreme — status
 
+## 2026-12-31 · Folder choice, clean-up and Display settings
+
+**Choice of the folder on Windows.** The first start asks where the game's files go. `packaging/GameFolder.cs` and `tests/windows_folder.py` are those of my The Fast and the Furious port, by way of WRC 3 (e3ff5fa). `--move` or Shift at the start moves everything, `--where` lists it.
+With `--data-dir`, as RecompLauncher starts the game, nothing changes. A finished build stays valid when it is moved together with its compiler. Not run on Windows yet; the package run does that with a made-up disc.
+
+**Clean-up after the setup.** `tools/tidy.py`, from the same port: when the game is ready, the files of the build are set aside, the game starts once unseen without them, and they are deleted, or they come back. On Windows CMake, Ninja, the downloads and the parts of the compiler for other systems go too.
+Checked on Linux with the real disc, software renderer: a setup that had been stopped by force while it prepared the vector programs left nothing running, and the next one went on and was ready after 1,014 seconds on a busy machine. The compiled game takes 52 MB instead of 204.
+It starts without the build files (400 pictures), and a second setup has nothing to do after 1 second. Not tried: code that turns up late after the clean-up.
+
+**Rain and night.** Every stage has a weather number. The first Time Trial stage of all 14 rallies was started in weather 0, 1 and 2 (the number changed in memory at the stage choice) and driven for 5 to 16 seconds, software renderer, two pictures each, all looking right. New Zealand has rain and the United Kingdom fog in weather 1.
+In weather 2 eleven rallies are at night with headlights; Argentina, Kenya and San Remo stay light. Every vector program that ran is on the list that the setup prepares (113 to 126 of them in fog and at night in the United Kingdom, then 47 new ones in the other runs), so none would be compiled late or interpreted there. Not whole stages, and not on the card.
+
+**Display settings in F1** (`patches/f1-display-settings.patch`, from Battle Gear 3): full screen, window size, VSync, less input lag, pictures a second. Tried in Monaco with real key presses in a window, drawn by the processor, through WebGPU and through SDL: VSync, less input lag and the speed line change at once
+and are saved, and less input lag still applies after a restart. With less input lag on and off nothing hung during quick save, quick load, full screen, menu, hidden window and quitting (WebGPU). Not tried: a real screen, a graphics card, Direct3D 12, changing the window size in the game. The speed line covers part of the game's own time in the
+upper right corner.
+
+**GitHub runs** no longer fail because recomplauncher.com is down or because AppImage's tools were replaced (`tools/check_schema.py` and the fixed versions of the tools, from Rumble Racing). A finished AppImage has to hold exactly the files it was made from.
+
 ## 2026-12-30 · Accelerator and brake are switches
 
 Measured by my session for Kaido Racer, with the pressure bytes of the pad in a recording and the whole memory compared: 20 pressures from 1 to 255 for each pedal in Cyprus, and one run without.

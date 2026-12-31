@@ -27,6 +27,7 @@ from build import EXE, ROOT
 import disc as discs
 from game import DATA, EDITIONS, LATE_SUN, NAME, TITLE
 import linux_tools
+import tidy
 import together
 import vectors
 import vu0
@@ -38,6 +39,8 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 RUNNER = "build/ps2run" + EXE
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 
+NEED_TOOLS = 8  # exit code for the Windows program: bring back the tools that tidy.py took away, then start me again
+
 
 class WrongDisc(ValueError):
     pass
@@ -45,6 +48,10 @@ class WrongDisc(ValueError):
 
 FETCHED = 0.2  # share of the bar for the build tools, when they have to be fetched. The Windows program does that before this one starts
 _from = FETCHED if os.environ.get(NAME + "_SETUP_FROM") else 0.0
+
+
+class ToolsGone(Exception):
+    pass
 
 
 def progress(part, text):
@@ -153,6 +160,10 @@ class Log:
 
     def __exit__(self, kind, error, trace):
         sys.stdout = self.screen
+        if isinstance(error, ToolsGone):
+            self.file.close()
+            self.path.unlink()  # nothing failed; the setup begins once more
+            return
         if error:
             self.file.write(f"Error: {error}\n")
         self.file.close()
@@ -343,6 +354,24 @@ def warm_card(slot, command, compiler, api="auto"):
     print("Graphics card ready" if ready else f"The graphics card was not prepared, so the first start can take longer; see {log}", flush=True)
 
 
+def clean(args, slot, command, compiler):
+    """Once for every finished setup. The game is ready already and stays so, whatever happens here."""
+    note = slot / "tidied.txt"
+    if note.exists():
+        return
+    print("Deleting what only the setup needed", flush=True)
+    gone = tidy.build_files(slot, backend.revision(), lambda: starts(slot, command, compiler))
+    if not gone:
+        print("The files of the build stay, because the game did not start without them", flush=True)
+    portable = args.data_dir / "cache/portable"
+    if os.name == "nt" and Path(compiler).resolve().is_relative_to(portable):  # the tools of the start program, not a compiler of the system
+        tidy.tools(portable, args.setup_dir / "downloads")
+    try:
+        note.write_text("done\n" if gone else "the files of the build are needed\n")
+    except OSError:
+        pass  # a full disk; the next start tries again
+
+
 def runner_command(slot, info, image):
     return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
 
@@ -373,7 +402,7 @@ def compile_game(args, slot, base, start, share):
 def sweep(base, slot):
     """Throw away what an interrupted setup left: temporary folders, half-written libraries, and other builds that never became ready."""
     (slot / "ready.json").unlink(missing_ok=True)
-    left = [*(base / "downloads").glob("tmp*"), *slot.glob("tmp*"), *(slot / name for name in ("vu", "ee", "game", "generated.new")),
+    left = [*(base / "downloads").glob("tmp*"), *slot.glob("tmp*"), *(slot / name for name in ("vu", "ee", "game", "generated.new", "tidied.txt", "spare", "spent")),
             *(f for f in base.iterdir() if f != slot and re.fullmatch("[0-9a-f]{20}", f.name) and not (f / "ready.json").exists())]
     for path in left:
         if path.is_dir() and not path.is_symlink():
@@ -389,7 +418,9 @@ def slot_for(base, elf):
         return None, None
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
-    key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
+    said = subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL)
+    # without the lines that name the compiler's own folder: moved together with it, a finished build stays valid
+    key.update(b"\n".join(line.strip() for line in said.splitlines() if not line.startswith((b"InstalledDir:", b"Configuration file:"))))
     for name in ("build.py", "disc.py", "desktop.py", "game.py", "linux_tools.py", "vectors.py", "vu0.py"):
         key.update((ROOT / "tools" / name).read_bytes())
     return base / key.hexdigest()[:20], compiler
@@ -410,11 +441,19 @@ def setup(args):
     image = args.disc
     if source.stride != 2048:  # raw CD sectors: kept once as a plain image, whatever the build
         image = base / f"{serial}-{hashlib.sha256(source.volume + elf).hexdigest()[:12]}.iso"
-    if slot and installed(slot) and (image == args.disc or image.is_file()):
-        print("Using the verified build", flush=True)
-        return slot, info, image, compiler
+    if slot and installed(slot):
+        if not image.is_file() and not args.direct:  # the plain copy of a raw image was deleted; nothing has to be compiled for that
+            progress(0.03, "Converting the disc image")
+            discs.prepare(source, slot / "game", args.disc, image)
+        if image.is_file():
+            print("Using the verified build", flush=True)
+            if not args.direct:
+                clean(args, slot, runner_command(slot, info, image), compiler)
+            return slot, info, image, compiler
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
+    if os.environ.get("WRC2_EXTREME_TOOLS") == "tidied":
+        raise ToolsGone
     if sys.platform == "linux":
         linux_tools.provide(base, fetching)
         slot, compiler = slot_for(base, elf)
@@ -445,6 +484,7 @@ def setup(args):
     for old in base.glob("*/ready.json"):  # an update leaves the former build unused
         if old.parent != slot and re.fullmatch("[0-9a-f]{20}", old.parent.name):
             shutil.rmtree(old.parent, ignore_errors=True)
+    clean(args, slot, command, compiler)
     return slot, info, image, compiler
 
 
@@ -555,6 +595,8 @@ def main():
         return
     args.data_dir = args.data_dir.resolve()
     args.setup_dir = (args.setup_dir or args.data_dir / "cache/setup").resolve()
+    if os.name != "nt" and DATA in os.environ and "--data-dir" not in sys.argv:  # on Windows the start program has said it
+        print(f"The game's files are in {args.data_dir}", flush=True)
     with locked(args.setup_dir, args.data_dir):
         if args.direct:
             ready = setup(args)
@@ -568,6 +610,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ToolsGone:
+        sys.exit(NEED_TOOLS)
     except WrongDisc as error:
         if "--prepare" in sys.argv:
             print(f"wrong-input game {error}", flush=True)

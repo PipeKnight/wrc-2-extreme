@@ -45,12 +45,18 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
+      - name: Check what the Windows program hands on and that others end with it
+        if: runner.os == 'Windows'
+        run: python -B tests/windows_launcher.py
+      - name: Check where the Windows program puts its files
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        run: python -B tests/windows_folder.py
       - name: Check the RecompLauncher profile
         if: runner.os == 'Linux'
         run: |
           python -m pip install jsonschema==4.23.0
-          curl -fsSL --retry 3 https://recomplauncher.com/schema/recomplauncher.json -o "$RUNNER_TEMP/schema.json"
-          python -c 'import json, jsonschema, sys; jsonschema.validate(json.load(open("recomplauncher.json")), json.load(open(sys.argv[1])))' "$RUNNER_TEMP/schema.json"
+          python -B tools/check_schema.py
       - name: Install build tools (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -99,6 +105,13 @@ jobs:
             macOS) program=local/check/WRC2Extreme.app/Contents/MacOS/WRC2Extreme ;;
           esac
           python -B tools/check_interrupted.py "$program"
+      - name: Set the finished EXE up with the real build tools, clean up and fetch them again, in a folder with brackets (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          python -B tests/windows_first_setup.py local/packages/WRC2Extreme-Windows-x64.exe "$env:RUNNER_TEMP\New place [2]"
+          exit $LASTEXITCODE
       - name: Install the player's own build tools (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
