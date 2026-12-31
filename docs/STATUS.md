@@ -9,6 +9,8 @@ Measured by my session for Kaido Racer, with the pressure bytes of the pad in a 
 - With 128 and 255 the whole memory is the same. A shorter look at the accelerator in Sweden gave the same.
 - The same method finds an even range in WRC 3 and WRC 4, so it does see a game that reads pressure.
 
+On snow in Sweden the same: 59 mph with every pressure tried from 8 to 255, 21 without, and pressure 1 already does what 255 does.
+
 So on these buttons triggers work as switches, however far they are pulled. The right stick is a real pedal, see below.
 
 The game's own page (Options, Global Control, Controller functions), looked at in pictures from the main menu:
@@ -26,6 +28,8 @@ been read.
 **The right stick is an analog pedal** (measured by my session for Kaido Racer in Cyprus, Sweden and Monaco, software renderer, 17 positions each way, distance from the middle 0 to 127): up accelerates, down brakes and reverses, left and right do nothing. Up to 32 nothing
 happens, at 40 the accelerator starts at once with 32 % and rises evenly to 100 % at 127, within one per cent the same on all three stages. The brake seems to be the same kind of pedal; that is a conclusion from how the car slows down.
 Stick and button work together (Cyprus, from 28 mph, 80 pictures): Cross alone 64 mph, with the stick 48 down 48 mph and the brake lights on, with the stick fully down 21, Cross with Square 22, Square with the stick fully up 23.
+
+**The keys drive** (same place and length): what W and the up arrow send, right stick and directional button together, gives 65 mph like the stick alone (Cross 64); S and the down arrow brake to 2 mph (Square 1). The directional buttons alone do nothing.
 
 **So the racing trigger layout and wheels are analog now** (`pedal-stick.patch`): a partly pressed pedal moves the stick, spread from 40 to 127, and one pressed all the way stays the button. With both partly pressed the brake has the stick and the accelerator counts as
 pressed from half its way on. Tested with a virtual controller through the pad protocol (`ps2padtest`); not yet played with a real controller or wheel. The game gives nothing below about a third of a pedal.
@@ -48,6 +52,18 @@ lines. Its launcher and its setup now use UTF-8 (from PipeKnight/rumble-racing 0
 | Monaco | 34.2 / 21.8 | 41.2 / 20.0 | 24.9 / 14.2 | 31.6 / 16.4 |
 
   **Too slow for two slow cores.** All threads together take 40 to 43 ms of processor time a picture in Cyprus and Monaco at 1x, which is all that two cores have at 50 pictures. No single thread is the limit there.
+- **With all patches below, two slow cores reach 50 pictures a second almost everywhere** (31 December 2026, commit f32f39e). NVIDIA card with Vulkan, 1x, two efficiency cores of 3.5 GHz, no speed limit, 540 pictures of each stage, two rounds. The server is shared, so only
+  half seconds in which other programs took less than 4 % of the two cores count. Pictures a second, usual way / without the submit thread as on Windows:
+
+  | | First round | Second round |
+  | --- | --- | --- |
+  | Monaco | 45.2 (only 3 seconds) / none calm | 56.2 / 58.1 |
+  | Cyprus | 52.7 (only 2 seconds) / 57.1 | 57.5 / 61.4 |
+  | Sweden | 71.9 / 68.7 | 71.2 / 77.7 |
+
+  Played at 50 a second with two pictures in hand, the second round would lose this much of 10.8 seconds: Monaco 0.15 and 0.45, Cyprus 0.01 and 0.06, Sweden nothing. The slow part of Monaco is pictures 8382 to 8440, 23 to 25 ms: there the processor has less to do than
+  elsewhere, so something waits. Not measured: 2x and higher, Direct3D 12, a real weak PC, rain, split screen, whole stages. The older tables here and above did not see the load of other programs and are only good for comparing two versions side by side.
+- **Tried without gain:** translating the game's code with `-O2` or `-O3` (0.6 % fewer instructions, same results, 15 to 36 seconds longer setup) and smaller buffers between the threads (32 to 8, 4 or 2 MB).
 - **Where the time goes:** Monaco at 1x with the card, before the patches below, 44.5 ms a picture: copying and clearing memory 10.5, programs of the second vector unit 7.4, drawing commands 5.9, the game's own code 4.9, tile lists 4.0, data
   transfer between the units and threads 3.1, graphics driver 1.6, first vector unit 1.2, I/O processor and sound 0.9, the rest 5.0. The largest single copy hands each picture's data to the card (3.7).
 - **Five patches that save processor time** (`vu1-processor-cleanup`, `vif-quick-commands`, `page-shifts`, `masked-unpack`, `iop-held-blocks`), the same files as in my port of the first WRC. Software renderer, 900 pictures of each drive: the
