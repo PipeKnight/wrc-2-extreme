@@ -3,8 +3,9 @@
 The boot program is packed, so nothing of this can be read from the disc. Once the game has unpacked itself, its vector code lies in memory as the
 upload commands (VIF MPG) that it later sends to the vector unit. A program can start at the head of an uploaded module and behind every end, jump
 and call: there the game goes on with the next start command, enters through a table of jumps, or comes back from a routine. Some calls are made by
-hand: the program puts the number of a place just ahead into a register and branches; the routine comes back to that place. Places that only a branch
-of the same program reaches are part of that program. No address is written down here, so other versions of the disc work as well.
+hand: the program puts the number of a place just ahead into a register and branches; the routine comes back to that place. Behind a stop there can
+also be pairs that do nothing, and the program begins behind them (found by my port of the first WRC, a5d61be). Places that only a branch of the same
+program reaches are part of that program. No address is written down here, so other versions of the disc work as well.
 
 From my port of the first WRC (fb749e0); the method is the one of my TOCA Race Driver ports."""
 import struct
@@ -13,6 +14,7 @@ MEMORY = 16384  # bytes of code memory of vector unit 1
 JUMPS = (0x20, 0x21, 0x24, 0x25)  # B, BAL, JR, JALR
 IADDIU = 8
 AHEAD = 8  # instructions between such a number and its place, at most; three in this game
+IDLE = 0x8000033C, 0x2FF  # both halves do nothing
 
 
 def upload(program, at):
@@ -57,10 +59,13 @@ def modules(program):
 def starts(start, code):
     """The places of a module where a program can start."""
     found = {start}
-    for i, (low, up) in enumerate(struct.iter_unpack("<II", code)):
+    pairs = list(struct.iter_unpack("<II", code))
+    for i, (low, up) in enumerate(pairs):
         jump = not up >> 31 and low >> 25 in JUMPS  # with bit 31 the lower half is a number
         if (jump or up >> 30 & 1) and (i + 2) * 8 < len(code):  # behind the instruction that still runs
             found.add(start + (i + 2) * 8)
+            if up >> 30 & 1:  # a stop: empty pairs, then the program?
+                found.add(start + next((k for k in range(i + 2, len(pairs)) if pairs[k] != IDLE), i + 2) * 8)
         if not up >> 31 and low >> 25 == IADDIU and not low >> 11 & 31:  # a number into a register: the place where a routine comes back?
             place = ((low >> 21 & 15) << 11 | low & 0x7FF) * 8
             if 0 < place - start - i * 8 <= AHEAD * 8 and place < start + len(code):

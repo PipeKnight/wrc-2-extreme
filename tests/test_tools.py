@@ -213,15 +213,23 @@ class Program(unittest.TestCase):
         program = bytes(4) + first + second + bytes(4) + noise + bytes(64)
         self.assertEqual(list(vectors.modules(program)), [(0, bytes(code))])
         found = dict(vectors.images(program))
-        self.assertEqual(sorted(found), ["0_0_0000.bin", "0_0_0020.bin", "0_0_0060.bin", "0_0_00B0.bin", "0_0_0100.bin"])
+        self.assertEqual(sorted(found), ["0_0_0000.bin", "0_0_0020.bin", "0_0_0050.bin", "0_0_0060.bin", "0_0_00B0.bin", "0_0_0100.bin"])
         self.assertEqual(set(found.values()), {bytes(code).ljust(16384, b"\0")})
         above = bytes(4) + struct.pack("<I", 0x4A000000 | 10 << 16 | 400) + idle * 10  # not behind the first one: on its own
-        self.assertEqual([len(dict(vectors.images(program + above)))], [6])
+        self.assertEqual([len(dict(vectors.images(program + above)))], [7])
         above = bytes(4) + struct.pack("<I", 0x4A000000 | 10 << 16 | 300) + idle * 10  # begins where the first one ends: loaded together
         found = dict(vectors.images(program + above))
-        self.assertEqual(sorted(found)[5:], ["1_0_0000.bin", "1_0_0020.bin", "1_0_0060.bin", "1_0_00B0.bin", "1_0_0100.bin", "1_0_0960.bin"])
+        self.assertEqual(sorted(found)[6:], ["1_0_0000.bin", "1_0_0020.bin", "1_0_0050.bin", "1_0_0060.bin", "1_0_00B0.bin", "1_0_0100.bin", "1_0_0960.bin"])
         self.assertEqual(found["1_0_0960.bin"], (bytes(code) + idle * 10).ljust(16384, b"\0"))
         self.assertEqual(list(vectors.images(b"")), [])
+
+    def test_a_program_behind_empty_pairs_is_found(self):
+        import vectors
+        idle, end = (struct.pack("<II", 0x8000033C, 0x2FF | up) for up in (0, 1 << 30))
+        work = struct.pack("<II", 0x082F000D, 0x2FF)
+        # a stop, the pair that still runs, nine empty ones, the program with its own stop; then a stop with nothing but empty pairs behind it
+        code = end + idle * 10 + work + end + idle + work * 2 + end + idle * 5
+        self.assertEqual(vectors.starts(0x3B0, code), [0x3B0, 0x3B0 + 2 * 8, 0x3B0 + 11 * 8, 0x3B0 + 14 * 8, 0x3B0 + 18 * 8])
 
     def test_calls_by_hand_are_found_and_data_swallows_no_module(self):
         import vectors
