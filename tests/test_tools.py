@@ -605,6 +605,17 @@ class Player(unittest.TestCase):
         self.assertEqual(slot("23.1.1", "C:/old place"), slot("23.1.1", "D:/new place"))
         self.assertNotEqual(slot("23.1.1", "C:/old place"), slot("23.1.2", "C:/old place"))
 
+    def test_every_file_that_the_workflow_names_is_in_git(self):
+        named = set()
+        for file in (ROOT / ".github/workflows").glob("*.yml"):
+            named |= set(re.findall(r"(?<![\w./\\-])(?:(?:tests|tools|packaging|patches|docs)/[\w./-]*\.\w+|recomplauncher\.json|LICENSE)\b", file.read_text(encoding="utf-8")))
+        self.assertTrue({"tools/package.py", "recomplauncher.json"} <= named)
+        try:
+            known = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("not a checkout")
+        self.assertEqual(sorted(named - set(known)), [])
+
     def test_a_package_is_compared_with_what_it_was_made_from(self):
         import package
         with tempfile.TemporaryDirectory() as temp:

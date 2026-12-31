@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -32,6 +33,9 @@ class Launcher {
     [DllImport("kernel32.dll")]
     static extern bool FreeConsole();
 
+    [DllImport("kernel32.dll")]
+    static extern bool SetStdHandle(int which, IntPtr handle);
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr CreateJobObject(IntPtr security, string name);
 
@@ -54,6 +58,15 @@ class Launcher {
         together = CreateJobObject(IntPtr.Zero, null);
         if (together == IntPtr.Zero || !EndTogether(true) || !AssignProcessToJobObject(together, Process.GetCurrentProcess().Handle))
             Console.Error.WriteLine("The parts of the setup are not tied together");
+    }
+
+    static AnonymousPipeServerStream input;  // stays open as long as this program runs
+
+    // Once FreeConsole has closed the console, the number of its input means nothing, and whoever started this program can leave such a number too.
+    // Python then fails with "[WinError 50] The request is not supported". No program behind this one reads its input, so all get an empty one.
+    static void EmptyInput() {
+        input = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.Inheritable);
+        if (SetStdHandle(-10, input.ClientSafePipeHandle.DangerousGetHandle())) input.SafePipeHandle.Close();
     }
 
     static string serial;  // of the accepted disc, set by WrongDisc
@@ -182,6 +195,7 @@ class Launcher {
         // A launcher starts the finished game: no empty console window of our own beside it. One that somebody else uses, such as a terminal, stays.
         bool quiet = args.Contains("--direct") && GetConsoleProcessList(new uint[2], 2) < 2;
         if (quiet) FreeConsole();
+        EmptyInput();
         string plain = Path.Combine(Path.GetTempPath(), "wrc-" + Guid.NewGuid().ToString("N")), tmp = plain;
         IDisposable held = null;
         try {

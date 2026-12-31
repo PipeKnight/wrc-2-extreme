@@ -3,7 +3,7 @@
 ## 2026-12-31 · Folder choice, clean-up and Display settings
 
 **Choice of the folder on Windows.** The first start asks where the game's files go. `packaging/GameFolder.cs` and `tests/windows_folder.py` are those of my The Fast and the Furious port, by way of WRC 3 (e3ff5fa). `--move` or Shift at the start moves everything, `--where` lists it.
-With `--data-dir`, as RecompLauncher starts the game, nothing changes. A finished build stays valid when it is moved together with its compiler. Not run on Windows yet; the package run does that with a made-up disc.
+With `--data-dir`, as RecompLauncher starts the game, nothing changes. A finished build stays valid when it is moved together with its compiler. The start program was compiled with Wine Mono and tried under Wine: `--help`, `--where`, `--move` without files, the real disc and a wrong file. Not run on Windows yet; the package run does that with a made-up disc.
 
 **Clean-up after the setup.** `tools/tidy.py`, from the same port: when the game is ready, the files of the build are set aside, the game starts once unseen without them, and they are deleted, or they come back. On Windows CMake, Ninja, the downloads and the parts of the compiler for other systems go too.
 Checked on Linux with the real disc, software renderer: a setup that had been stopped by force while it prepared the vector programs left nothing running, and the next one went on and was ready after 1,014 seconds on a busy machine. The compiled game takes 52 MB instead of 204.
@@ -16,7 +16,7 @@ In weather 2 eleven rallies are at night with headlights; Argentina, Kenya and S
 and are saved, and less input lag still applies after a restart. With less input lag on and off nothing hung during quick save, quick load, full screen, menu, hidden window and quitting (WebGPU). Not tried: a real screen, a graphics card, Direct3D 12, changing the window size in the game. The speed line covers part of the game's own time in the
 upper right corner.
 
-**GitHub runs** no longer fail because recomplauncher.com is down or because AppImage's tools were replaced (`tools/check_schema.py` and the fixed versions of the tools, from Rumble Racing). A finished AppImage has to hold exactly the files it was made from.
+**GitHub runs** no longer fail because recomplauncher.com is down or because AppImage's tools were replaced (`tools/check_schema.py` and the fixed versions of the tools, from Rumble Racing). A finished AppImage has to hold exactly the files it was made from. A unit test compares every file that the workflow names with those in Git: the first run after this change was red because `tests/windows_launcher.py` was missing.
 
 ## 2026-12-30 · Accelerator and brake are switches
 
