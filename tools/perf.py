@@ -124,7 +124,7 @@ class Bench:
             command += ["--frames", str(end), "--window", "--game-dir", folder, "--quick-dir", folder, "--no-record"]
         with (folder / "run.log").open("wb") as log:
             process = subprocess.Popen([str(c) for c in command], cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT,
-                                       preexec_fn=lambda: os.sched_setaffinity(0, cores or self.allowed))
+                                       preexec_fn=lambda: os.sched_setaffinity(0, cores or self.allowed), stdin=subprocess.DEVNULL)
             started = last = None
             seen, now = first + SKIP, time.monotonic()
             while process.poll() is None:

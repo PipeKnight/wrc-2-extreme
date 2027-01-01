@@ -115,7 +115,7 @@ def main():
         if sys.platform == "linux":  # the AppImage unpacks itself
             image = paths[f"{NAME}-Linux-x64.AppImage"].resolve()
             image.chmod(0o755)
-            subprocess.run([image, "--appimage-extract"], cwd=temp, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, ARCH="x86_64"))
+            subprocess.run([image, "--appimage-extract"], cwd=temp, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, ARCH="x86_64"), stdin=subprocess.DEVNULL)
             found.append(linux_app(Path(temp) / "squashfs-root", "AppImage"))
     with zipfile.ZipFile(paths[f"{NAME}-macOS-arm64.zip"]) as archive:
         found.append(mac_icon(archive))

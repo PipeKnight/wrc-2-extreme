@@ -16,8 +16,6 @@ sys.path.insert(0, str(TOOLS))
 import desktop
 import together
 
-SHIPPED = ("backend.py", "build.py", "desktop.py", "disc.py", "disc_report.py", "game.py", "linux_tools.py", "together.py", "vectors.py", "vu0.py")
-
 
 def unnamed_inputs(files):
     """Starts that redirect or capture output and do not say what the input is."""
@@ -99,7 +97,9 @@ class InputHandles(unittest.TestCase):
             self.assertEqual(output.read().strip(), b"''")
 
     def test_every_start_names_its_input(self):
-        self.assertEqual(unnamed_inputs(TOOLS / name for name in SHIPPED), [])
+        files = [*sorted(TOOLS.glob("*.py")), *sorted(Path(__file__).parent.glob("*.py"))]  # those that only GitHub runs as well: its Windows refuses it now and then
+        self.assertGreater(len(files), 20)
+        self.assertEqual(unnamed_inputs(files), [])
 
 
 if __name__ == "__main__":

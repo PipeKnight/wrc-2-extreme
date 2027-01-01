@@ -55,9 +55,9 @@ def left(marker):
     """Programs that still run in the test's folder."""
     if os.name == "nt":
         query = "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + marker + "*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { $_.Name + ' ' + $_.ProcessId }"
-        found = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True).stdout.splitlines()
+        found = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.splitlines()
     else:
-        found = subprocess.run(["ps", "-Ao", "pid,args"], capture_output=True, text=True).stdout.splitlines()
+        found = subprocess.run(["ps", "-Ao", "pid,args"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.splitlines()
     return [line for line in found if (os.name == "nt" or marker in line) and "check_interrupted" not in line]
 
 
@@ -65,7 +65,7 @@ def start(command, where=None, wait=0.0, limit=1800):
     """Run it to the end, or kill it WAIT seconds after a line fits WHERE. Returns the exit code, the line that fitted and all lines."""
     began = last = time.monotonic()
     longest, before, hit, bar, lines, faults = (0.0, ""), "start", None, 0.0, [], []
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as process:
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL) as process:
         late = threading.Timer(limit, process.kill)
         late.start()
         for line in process.stdout:

@@ -79,7 +79,7 @@ def main():
         pilot = subprocess.Popen([sys.executable, "-B", Path(__file__).with_name("pilot.py"), out, out, *shlex.split(a.pilot)])
     with (out / "run.log").open("wb") as log:
         code = subprocess.run(cmd, cwd=game, env=env, stdout=log, stderr=subprocess.STDOUT,
-                              timeout=a.timeout).returncode
+                              timeout=a.timeout, stdin=subprocess.DEVNULL).returncode
     if pilot:
         try:
             pilot.wait(20)

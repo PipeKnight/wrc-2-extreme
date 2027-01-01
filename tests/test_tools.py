@@ -174,7 +174,7 @@ class Discs(unittest.TestCase):
 
     def test_the_setup_describes_a_refused_disc_in_its_log(self):
         path = self.image("other.iso", sectors(b"SLES_000.01"))
-        result = subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--prepare", "--disc", path, "--data-dir", self.folder / "data"], capture_output=True, text=True)
+        result = subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--prepare", "--disc", path, "--data-dir", self.folder / "data"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("wrong-input game Expected WRC II Extreme SCES-50934; found SLES-00001", result.stdout)
         log, = (self.folder / "data/logs").glob("setup-*.log")
@@ -250,7 +250,7 @@ class Program(unittest.TestCase):
 
 class Player(unittest.TestCase):
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
-        options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
+        options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True, stdin=subprocess.DEVNULL)
         windows = (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8")
         profile = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))
         lists = [profile["prepare"]["args"], profile["start"]["args"], *(c["args"] for s in profile["settings"] for c in s["choices"])]
@@ -359,7 +359,7 @@ class Player(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="data [test] ") as temp:
             data, image = Path(temp), Path(temp) / "other game.iso"
             image.write_bytes(b"".join(sectors(b"SLES_000.01")))
-            start = lambda *more: subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--data-dir", data, "--scale", "1", *more], capture_output=True, text=True)
+            start = lambda *more: subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--data-dir", data, "--scale", "1", *more], capture_output=True, text=True, stdin=subprocess.DEVNULL)
             self.assertIn("no disc image known yet", start("--prepare").stderr)
             (data / "disc.txt").write_text(f"{image}\n")
             self.assertIn("found SLES-00001", start("--prepare").stderr)
@@ -476,7 +476,7 @@ class Player(unittest.TestCase):
                 (Path(temp) / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(temp) / name).write_bytes((ROOT / name).read_bytes())
             code = "import sys; sys.path.insert(0, 'tools'); import desktop; print(desktop.PAD_LIST.is_file())"
-            self.assertEqual(subprocess.check_output([sys.executable, "-B", "-c", code], cwd=temp, text=True).strip(), "True")
+            self.assertEqual(subprocess.check_output([sys.executable, "-B", "-c", code], cwd=temp, text=True, stdin=subprocess.DEVNULL).strip(), "True")
 
     def test_packaged_scripts_start_with_the_portable_python(self):
         """The Python that Windows players get does not look for modules beside a script; -I does the same here."""
@@ -485,7 +485,7 @@ class Player(unittest.TestCase):
         self.assertIn("tools/build.py", scripts)
         for name in scripts:
             with self.subTest(name):
-                result = subprocess.run([sys.executable, "-I", "-B", ROOT / name, "--help"], capture_output=True, text=True)
+                result = subprocess.run([sys.executable, "-I", "-B", ROOT / name, "--help"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_addresses_are_used_only_with_the_program_they_belong_to(self):
@@ -614,7 +614,7 @@ class Player(unittest.TestCase):
             named |= set(re.findall(r"(?<![\w./\\-])(?:(?:tests|tools|packaging|patches|docs)/[\w./-]*\.\w+|recomplauncher\.json|LICENSE)\b", file.read_text(encoding="utf-8")))
         self.assertTrue({"tools/package.py", "recomplauncher.json"} <= named)
         try:
-            known = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+            known = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL).stdout.splitlines()
         except (OSError, subprocess.CalledProcessError):
             self.skipTest("not a checkout")
         self.assertEqual(sorted(named - set(known)), [])
@@ -695,7 +695,7 @@ class Player(unittest.TestCase):
             data, image = Path(temp), Path(temp) / "game.iso"
             image.write_bytes(b"".join(sectors()))
             with desktop.locked(data / "cache/setup", data), desktop.playing(data, None):
-                second = subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--direct", "--disc", image, "--data-dir", data], capture_output=True, text=True, timeout=60)
+                second = subprocess.run([sys.executable, "-B", ROOT / "tools/desktop.py", "--direct", "--disc", image, "--data-dir", data], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
             self.assertEqual((second.returncode, second.stderr.strip()), (3, "WRC II Extreme: The game is already running. Close it before you start it again."))
             for file, number in (("AppRun", "= 3 ]"), ("Launcher.cs", "code == 3")):
                 text = (ROOT / "packaging" / file).read_text(encoding="utf-8")
@@ -711,7 +711,7 @@ class Player(unittest.TestCase):
 
         def version(wanted):
             code = "import sys; sys.path.insert(0, 'tools'); import package; print(package.VERSION)"
-            return subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=dict(os.environ, RELEASE_VERSION=wanted), capture_output=True, text=True)
+            return subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=dict(os.environ, RELEASE_VERSION=wanted), capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.assertEqual(version("").stdout.strip(), package.NEXT + "-dev")
         self.assertEqual(version(package.NEXT).stdout.strip(), package.NEXT)
         self.assertNotEqual(version("9.9.9").returncode, 0)

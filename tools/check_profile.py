@@ -34,7 +34,7 @@ def main():
 
     def call(arguments):
         env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
-        return subprocess.run([args.program.resolve(), *arguments], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        return subprocess.run([args.program.resolve(), *arguments], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", stdin=subprocess.DEVNULL)
 
     wrong = data / "wrong.iso"
     wrong.write_bytes(bytes(100000))

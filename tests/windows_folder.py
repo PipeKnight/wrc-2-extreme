@@ -191,7 +191,7 @@ def player(folder):
 
 def deny(folder, on):
     if not WINE:
-        subprocess.run(["icacls", str(folder), *(["/deny", "*S-1-1-0:(WD,AD)"] if on else ["/remove:d", "*S-1-1-0"])], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["icacls", str(folder), *(["/deny", "*S-1-1-0:(WD,AD)"] if on else ["/remove:d", "*S-1-1-0"])], check=True, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
 
 
 def compiled(temp, output, *changes):

@@ -121,16 +121,16 @@ def support(dest, work):
 
 
 def smoke(program, temp):
-    version = subprocess.check_output([program, "--version"], text=True).strip()
+    version = subprocess.check_output([program, "--version"], text=True, stdin=subprocess.DEVNULL).strip()
     if version != f"{TITLE} Recomp {VERSION}":
         raise RuntimeError(f"Unexpected version: {version}")
-    options = subprocess.check_output([program, "--help"])
+    options = subprocess.check_output([program, "--help"], stdin=subprocess.DEVNULL)
     for flag in (b"--prepare", b"--direct", b"--controls", b"--scale", b"--vsync"):
         if flag not in options:
             raise RuntimeError(f"{flag.decode()} is missing from the help of {program.name}")
     wrong = temp / "not a disc [test].iso"
     wrong.write_bytes(bytes(40 * 2048))
-    check = subprocess.run([program, "--inspect-disc", "--disc", wrong], capture_output=True)
+    check = subprocess.run([program, "--inspect-disc", "--disc", wrong], capture_output=True, stdin=subprocess.DEVNULL)
     if not check.returncode or b"Error:" not in check.stderr:
         raise RuntimeError(f"A wrong disc image was not refused: {check}")
     print(f"{program.name}: starts, lists its options and refuses a wrong disc image", flush=True)
@@ -162,11 +162,11 @@ def windows(stage, app, output):
     for serial, gap in ((serial, gap) for serial in EDITIONS for gap in (0, 3000)):  # on real discs SYSTEM.CNF can lie behind the big data file
         made_up = stage / f"made up {serial} {gap}.iso"
         made_up.write_bytes(b"".join(sectors(f"{serial[:4]}_{serial[5:8]}.{serial[8:]}".encode(), gap=gap)))
-        found = subprocess.check_output([program, "--inspect-disc", "--disc", made_up], text=True).strip()
+        found = subprocess.check_output([program, "--inspect-disc", "--disc", made_up], text=True, stdin=subprocess.DEVNULL).strip()
         if found != serial:
             raise RuntimeError(f"A made-up disc was not recognised: {found} instead of {serial}")
     made_up.write_bytes(b"".join(sectors(b"SLUS_207.21", gap=3000)))
-    check = subprocess.run([program, "--inspect-disc", "--disc", made_up], capture_output=True, text=True)
+    check = subprocess.run([program, "--inspect-disc", "--disc", made_up], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if not check.returncode or "SLUS_207.21;1, version" not in check.stderr:
         raise RuntimeError(f"The Windows program did not say which disc it found: {check}")
     data = stage / "made up data"  # with options but without --disc it takes the image of the last time, here the wrong one
@@ -174,7 +174,7 @@ def windows(stage, app, output):
     for known in (False, True):
         if known:
             (data / "disc.txt").write_text(str(made_up) + "\n", encoding="utf-8")
-        check = subprocess.run([program, "--prepare", "--scale", "1", "--data-dir", data], capture_output=True, text=True)
+        check = subprocess.run([program, "--prepare", "--scale", "1", "--data-dir", data], capture_output=True, text=True, stdin=subprocess.DEVNULL)
         if not check.returncode or ("SLUS_207.21" if known else "No disc image known yet") not in check.stderr:
             raise RuntimeError(f"The Windows program did not look for the disc of the last time: {check}")
     print(f"{program.name}: recognises the game wherever SYSTEM.CNF lies, and names another disc", flush=True)
@@ -220,7 +220,7 @@ def linux(stage, app, output, cache):
     smoke(stage / NAME / "AppRun", stage)
     smoke(image, stage)  # unpacked to a temporary folder, as on a system without FUSE
     del os.environ["APPIMAGE_EXTRACT_AND_RUN"]
-    subprocess.run([image.resolve(), "--appimage-extract"], cwd=stage, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([image.resolve(), "--appimage-extract"], cwd=stage, check=True, stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     if other := different(stage / "squashfs-root", app):
         raise RuntimeError(f"{image.name} holds other files than it was made from: {', '.join(other[:9])}")
     if os.access("/dev/fuse", os.R_OK | os.W_OK) and (shutil.which("fusermount3") or shutil.which("fusermount")):
