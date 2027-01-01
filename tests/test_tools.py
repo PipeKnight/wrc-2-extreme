@@ -248,6 +248,73 @@ class Program(unittest.TestCase):
             self.assertEqual(list(vectors.modules(data + bytes(4) + load + bytes(3000))), [(0, bytes(code))])
 
 
+class Patience(unittest.TestCase):
+    """A made-up game on a made-up clock: the setup waits for hours as long as something happens, and gives up after an hour in which nothing does."""
+    def setup_with(self, lines, every, stops=None):
+        """Compiles 8 programs every EVERY seconds, LINES times; after STOPS times nothing more happens. Returns the seconds that it took."""
+        clock = [0.0]
+
+        class Game:
+            def __init__(self, command, stream, prepare):
+                self.stream, self.begun, self.count, self.prepare, self.returncode = stream, clock[0], 0, prepare, None
+                self.say("[vu] prepare " + "\n[vu] prepare ".join(f"a: key {n:016X}" for n in range(lines * 8)) if prepare else
+                         f"[ee-live] loaded 2 translated code windows from 2\n[vu-live] loaded {lines * 8} compiled vector programs from 9")
+
+            def say(self, text):
+                self.stream.write(text.encode() + b"\n")
+                self.stream.flush()
+
+            def poll(self):
+                if self.prepare:
+                    while self.count < (lines if stops is None else stops) and clock[0] - self.begun >= every * (self.count + 1):
+                        self.count += 1
+                        self.say("[vu-live +1.0s] 8 new vector programs compiled in 1.0 s (8 with clang)")
+                    if self.count < lines:
+                        return None
+                if self.returncode is None:
+                    self.say(f"stopped after {desktop.FRAMES} frames")
+                self.returncode = 0
+                return 0
+
+        @contextlib.contextmanager
+        def started(command, env, stdout, **_):
+            yield Game(command, stdout, "PS2_VU_PREPARE" in env)
+        shown = io.StringIO()
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(desktop.together, "started", started), mock.patch("time.monotonic", lambda: clock[0]), \
+                mock.patch("time.sleep", lambda seconds: clock.__setitem__(0, clock[0] + 50 * seconds)), mock.patch.object(desktop.vectors, "images", lambda memory: []), \
+                mock.patch.object(desktop, "environment", lambda *_: {}), contextlib.redirect_stdout(shown):
+            try:
+                desktop.warm(Path(temp), ["game"], "compiler", b"")
+                return clock[0], None, shown.getvalue()
+            except RuntimeError as error:
+                return clock[0], str(error), shown.getvalue()
+
+    def test_a_slow_computer_may_take_hours(self):
+        took, error, shown = self.setup_with(73, 100)
+        self.assertIsNone(error)
+        self.assertGreater(took, 7200)
+        self.assertIn("584 vector programs ready", shown)
+
+    def test_long_pauses_are_allowed_too(self):
+        took, error, _ = self.setup_with(3, 3000)
+        self.assertEqual((error, took >= 9000), (None, True))
+
+    def test_one_that_stands_still_ends_an_hour_after_its_last_sign(self):
+        took, error, _ = self.setup_with(73, 100, stops=20)
+        self.assertIn("nothing moved for an hour", error or "")
+        self.assertTrue(5600 <= took <= 5800, took)
+
+    def test_no_step_of_the_setup_has_a_limit_for_its_whole_time(self):
+        self.assertNotRegex((ROOT / "tools/desktop.py").read_text(encoding="utf-8"), r"timeout=|took more than|took too long")
+
+    def test_a_part_that_writes_is_not_ended(self):  # with real programs and the real clock
+        run, chatty = desktop.together.run, "import time\nfor n in range(8): print(n, flush=True); time.sleep(0.5)"
+        with tempfile.TemporaryFile() as log:
+            run([sys.executable, "-c", chatty], quiet=2.5, stdout=log)
+        with tempfile.TemporaryFile() as log, self.assertRaises(subprocess.TimeoutExpired):
+            run([sys.executable, "-c", "import time; time.sleep(60)"], quiet=1, stdout=log)
+
+
 class Player(unittest.TestCase):
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True, stdin=subprocess.DEVNULL)

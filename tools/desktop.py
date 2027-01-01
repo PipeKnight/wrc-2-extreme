@@ -242,13 +242,13 @@ def unpack(slot, command, compiler, jobs):
         with log.open("wb") as stream, together.started(
                 [*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--rtc", "17000",
                  "--frames", str(vu0.FRAMES)], env=env, stdout=stream, stderr=subprocess.STDOUT) as game:
-            started, shown = time.monotonic(), 0
+            alive, shown = together.Alive(3600), 0
             while game.poll() is None:
-                if time.monotonic() - started > 5400:
-                    raise RuntimeError(f"Translating the game took too long; see {log}")
                 time.sleep(0.5)
                 files = [f.suffix for f in (slot / "ee").glob("work-*/src/*")]
                 done, total = files.count(".o"), files.count(".cpp")
+                if not alive(log.stat().st_size, done, total):
+                    raise RuntimeError(f"Translating the game stands still, nothing moved for an hour; see {log}")
                 if total > 20 and shown + 5 <= done <= total:
                     shown = done
                     progress(0.33 + 0.27 * done / total, f"Translating the unpacked game, {done} of {total}")
@@ -281,12 +281,12 @@ def warm(slot, command, compiler, memory, jobs=2):
             with log.open("wb") as stream, together.started(
                     [*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--rtc", "17000", "--frames", str(FRAMES)],
                     env=env, stdout=stream, stderr=subprocess.STDOUT) as game:
-                began, shown = time.monotonic(), 0
+                alive, shown = together.Alive(3600), 0
                 while game.poll() is None:
-                    if time.monotonic() - began > 3600:
-                        raise RuntimeError(f"it took more than an hour; see {log}")
                     time.sleep(0.5)
                     said = log.read_text(errors="replace")
+                    if not alive(len(said)):  # a line for every few programs; these starts are over before the first picture
+                        raise RuntimeError(f"nothing moved for an hour; see {log}")
                     total = len(set(re.findall(r"^\[vu\] prepare .* key (\w+)$", said, re.M)))  # different images can hold the same program
                     done = sum(int(n) for n in re.findall(COMPILED, said))
                     if shown < done <= total:
@@ -313,7 +313,7 @@ def starts(slot, command, compiler):
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
             together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
-                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, quiet=600)
     except (OSError, subprocess.SubprocessError):
         return False
     return "stopped after 1 frames" in log.read_text(errors="replace")
@@ -343,7 +343,7 @@ def warm_card(slot, command, compiler, api="auto"):
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
             together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
-                            "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+                            "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, quiet=600)
         text = log.read_text(errors="replace")
         if "using the software renderer" in text:
             api = "Metal" if sys.platform == "darwin" else "Direct3D 12 or Vulkan" if os.name == "nt" else "Vulkan"

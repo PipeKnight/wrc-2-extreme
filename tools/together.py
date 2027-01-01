@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 import threading
+import time
 
 _job = None
 
@@ -136,10 +137,29 @@ def started(command, **options):
         part.wait()
 
 
-def run(command, timeout=None, **options):
-    """subprocess.run(..., check=True) for a part of the setup."""
+class Alive:
+    """Says when a part of the setup stands still: call it with everything that shows its progress (pictures, programs made, size of the log). False only
+    after `limit` seconds in which none of it changed. How long the part takes in all never counts, because a slow computer may need hours."""
+    def __init__(self, limit):
+        self.limit, self.signs, self.since = limit, None, time.monotonic()
+
+    def __call__(self, *signs):
+        if signs != self.signs:
+            self.signs, self.since = signs, time.monotonic()
+        return time.monotonic() - self.since <= self.limit
+
+
+def run(command, quiet=None, **options):
+    """subprocess.run(..., check=True) for a part of the setup. With `quiet` it ends after so many seconds in which nothing came into its file `stdout`."""
     with started(command, **options) as part:
-        status = part.wait(timeout)
+        alive = Alive(quiet)
+        while True:
+            try:
+                status = part.wait(None if quiet is None else 1)
+                break
+            except subprocess.TimeoutExpired:
+                if not alive(os.fstat(options["stdout"].fileno()).st_size):
+                    raise subprocess.TimeoutExpired(command, quiet)
     if status:
         raise subprocess.CalledProcessError(status, command[0])
 

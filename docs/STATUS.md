@@ -1,5 +1,12 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · The setup waits as long as something moves
+
+Three steps of the setup had a limit for their whole time: 90 minutes for translating the unpacked game, an hour for the vector programs, and 10 minutes for the graphics programs. A slow computer could lose its setup, or a part of it, that way although it was still at work.
+Now only silence counts: an hour without a new log line or a new translated file, 10 minutes without a log line for the graphics card and for the first picture. The form (`Alive` and `run(quiet=)` in `tools/together.py`) is the same as in my port of the first WRC.
+`tests/test_tools.py` plays this with a made-up game and clock: more than two hours pass, pauses of 50 minutes too, and one that stands still ends an hour after its last sign. The old code fails there.
+With the real game on Linux the first picture and the translation of the unpacked game (5 minutes) went through with it, and the first 168 of 560 vector programs. **Not tried:** the rest of that step and the graphics card step with the new form.
+
 ## 2027-01-01 · A start window with settings on Windows
 
 Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them in `start.txt` in the game's folder.
@@ -8,7 +15,7 @@ Auto is offered here and in the RecompLauncher profile; until now only `--scale 
 
 `packaging/StartWindow.cs` knows nothing of this game: `Launcher.cs` hands it the names and the list of settings, so my other ports can take the file as it is. The idea is the start window of my Rally Evolved port.
 `tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
-**Not tried yet:** the window itself. It was written without a C# compiler at hand, so the Windows job of the package run is its first build and test.
+GitHub's Windows built the window, and the test with it passed there (run 53161333002). A picture from that run shows every line whole. **Not tried yet:** the window in front of the real game, a screen with larger letters, and Ctrl held at the start.
 
 ## 2027-01-01 · Old key files, the first start, and Auto
 
