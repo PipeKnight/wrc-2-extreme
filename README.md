@@ -36,7 +36,7 @@ python3 -B -m unittest discover -s tests
 
 **The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it removes the game. The program says at the start where it is.
 
-- **Windows:** the first start asks for the folder, shows the free space of the drive and suggests `WRC2ExtremeRecomp` beside the program. To move it, hold Shift while you start the
+- **Windows:** a window asks for the disc image and a few settings; switched off, it comes back with `--settings` or Ctrl held at the start. The first start also asks for the folder, shows the free space of the drive and suggests `WRC2ExtremeRecomp` beside the program. To move it, hold Shift while you start the
   program, or start it with `--move`. A small file `WRC2ExtremeRecomp.txt` in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists where everything is.
 - **Linux:** `~/.local/share/WRC2ExtremeRecomp`. **macOS:** `~/Library/Application Support/WRC2ExtremeRecomp`. `WRC2_EXTREME_DATA` or `--data-dir` names another folder.
 - **RecompLauncher** keeps it in `recompdata` inside the game's folder.
@@ -47,6 +47,8 @@ When the game is ready, the setup deletes what only it needed. The compiler stay
 
 F1, or Select and Start together, opens the menu. **Display settings** there has full screen, the window size, VSync, less input lag and a line with the pictures a second. The choices are kept in `keys.ini`.
 What the start sets, such as `--vsync` or `--size`, wins over them.
+
+On Windows the start window has full screen, the resolution, VSync, the kind of controls and the graphics interface. "As set in the F1 menu" leaves a choice to the game's own menu.
 
 ## Saving
 

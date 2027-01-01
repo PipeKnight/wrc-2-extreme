@@ -1,5 +1,15 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · A start window with settings on Windows
+
+Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them in `start.txt` in the game's folder.
+"As set in the F1 menu" gives no option, so the choice in the game's menu counts. It can be switched off; `--settings` or Ctrl held at the start brings it back. An image that is not there or is another game is named in the window, which stays open.
+Auto is offered here and in the RecompLauncher profile; until now only `--scale auto` reached it. There is no switch for 16:9, because the game has its own (Options, Visual); the window says so.
+
+`packaging/StartWindow.cs` knows nothing of this game: `Launcher.cs` hands it the names and the list of settings, so my other ports can take the file as it is. The idea is the start window of my Rally Evolved port.
+`tests/windows_folder.py` uses the window as a player would, and `tests/test_tools.py` checks that the program knows every option it can give.
+**Not tried yet:** the window itself. It was written without a C# compiler at hand, so the Windows job of the package run is its first build and test.
+
 ## 2027-01-01 · Old key files, the first start, and Auto
 
 - **An existing `keys.ini` loses the old Esc too** (`esc-pauses-only.patch`). Where the line of triangle still has exactly the old keys and Esc is also on start, Esc goes from triangle. Every other line stays, also chosen keys. It happens once; who puts Esc back keeps it.

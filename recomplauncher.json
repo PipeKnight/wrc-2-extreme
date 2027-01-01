@@ -61,6 +61,7 @@
       "in": "args",
       "choices": [
         {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "Auto: 2x, and 1x if that is too slow", "args": ["--scale", "auto"]},
         {"label": "Native PS2", "args": ["--scale", "1"]},
         {"label": "2x", "args": ["--scale", "2"]}
       ]
