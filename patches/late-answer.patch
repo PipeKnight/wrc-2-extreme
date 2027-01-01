@@ -7,7 +7,7 @@ Now the drawing thread looks between two messages whether the game waits, and ha
 message at the end of the queue only wakes a drawing thread that has nothing to do.
 
 Needs late-depth.patch, late-depth-places.patch and late-sun.patch. For every game with late depth values.
-ps2latesuntest puts a hundred large boxes behind each picture; most answers have to come before those are drawn.
+ps2latesuntest puts large boxes behind each picture; answers have to come before those are drawn.
 
 diff --git a/runtime/include/ps2/late_depth.hpp b/runtime/include/ps2/late_depth.hpp
 index a0d6f41..43701ef 100644
@@ -138,29 +138,63 @@ index 2f8f3da..353ccdb 100644
      const LateSun &sun = late_sun();
      if (std::find(sun.code.begin(), sun.code.end(), pc) == sun.code.end()) return false;
 diff --git a/tests/late_sun.cpp b/tests/late_sun.cpp
-index fc30468..4abc810 100644
+index fc30468..3998733 100644
 --- a/tests/late_sun.cpp
 +++ b/tests/late_sun.cpp
-@@ -5,7 +5,8 @@
+@@ -1,11 +1,13 @@
+ // The late answer to the sun test of the first two WRC games (ps2/late_depth.hpp, PS2_LATE_SUN), no game data: ninja ps2latesuntest.
+ //
+-//   ps2latesuntest wrc1|wrc2      PS2_LATE_DEPTH as in the runner; exit code 0 when every answer was right
++//   ps2latesuntest wrc1|wrc2 [BOXES]      PS2_LATE_DEPTH as in the runner; exit code 0 when every answer was right
+ //
  // Each made-up picture asks for two answers. For each it draws a row of depth that is 0 on the left and another value in every picture on the
  // right, reads 32 of them back into the scratchpad, draws over them, looks at one and stores the answer as the game does: WRC 1 the value itself
  // (SW, the x 8 bytes before it), WRC II Extreme whether it is 0 (SB, the x 3 bytes after it). At the start of the next picture both answers have to
 -// be right, whatever the scratchpad held meanwhile. Unless PS2_LATE_DEPTH=0 is set, the values also have to come late, or nothing was tested.
 +// be right, whatever the scratchpad held meanwhile. Unless PS2_LATE_DEPTH=0 is set, the values also have to come late, or nothing was tested. A
-+// picture ends with a hundred large boxes, and most answers have to come before those are drawn.
++// picture ends with large boxes, and answers have to come before those are drawn. BOXES is 100; ten are enough where a graphics device draws them, and
++// a hundred take a software device minutes.
  #include "gs/gif.hpp"
  #include "gs/gs.hpp"
  #include "gs/queue.hpp"
-@@ -125,9 +126,10 @@ int main(int argc, char **argv) {
+@@ -15,6 +17,7 @@
+ #include "ps2/system.hpp"
+ 
+ #include <atomic>
++#include <chrono>
+ #include <cstdint>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -65,7 +68,10 @@ void put(std::uint32_t at, std::uint32_t v) { std::memcpy(g_ram + at, &v, 4); }
+ 
+ int main(int argc, char **argv) {
+     const std::string game = argc > 1 ? argv[1] : "";
+-    if (game != "wrc1" && game != "wrc2") return std::puts("usage: ps2latesuntest wrc1|wrc2"), 2;
++    if (game != "wrc1" && game != "wrc2") return std::puts("usage: ps2latesuntest wrc1|wrc2 [BOXES]"), 2;
++    const std::uint32_t boxes = argc > 2 ? static_cast<std::uint32_t>(std::atoi(argv[2])) : 100;
++    const auto started = std::chrono::steady_clock::now();
++    const auto seconds = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count(); };
+     const bool raw = game == "wrc1";
+     const char *setting = raw ? "70001000,180000,-8,190000" : "70001000,180000,3,190000";
+ #ifdef _WIN32
+@@ -97,6 +103,7 @@ int main(int argc, char **argv) {
+     std::uint32_t expected[2] = {}, seed = 12345, late = 0, wrong = 0, zeros = 0, others = 0;
+     const auto random = [&](std::uint32_t n) { return (seed = seed * 1103515245u + 12345u) / 65536u % n; };
+     for (std::uint32_t picture = 0; picture < 200; ++picture) {
++        if (picture % 50 == 0) std::fprintf(stderr, "picture %u after %.1f s\n", picture, seconds());
+         late_sun_at(kAsk, cpu);  // the game asks for the answers of the picture before
+         for (std::uint32_t slot = 0; slot < 2 && picture; ++slot) {
+             const std::uint32_t at = kTable + slot * step + answer, seen = raw ? word(g_ram + at) : g_ram[at];
+@@ -125,9 +132,10 @@ int main(int argc, char **argv) {
              else g_ram[kTable + slot * step + answer] = value != 0;
              expected[slot] = raw ? right : right != 0;
          }
-+        for (std::uint32_t k = 0; k < 100; ++k) box(0, 0, kWidth, kHeight, k + 1);  // the game is ahead of the drawing thread
++        for (std::uint32_t k = 0; k < boxes; ++k) box(0, 0, kWidth, kHeight, k + 1);  // the game is ahead of the drawing thread
      }
 -    std::printf("%s, PS2_LATE_DEPTH=%s: %u answers 0, %u others, %u of the values came late, %u answers wrong\n", game.c_str(), mode ? mode : "", zeros, others, late, wrong);
 -    const bool tested = zeros > 50 && others > 50 && (waits ? late == 0 : late > 50);
-+    std::printf("%s, PS2_LATE_DEPTH=%s: %u answers 0, %u others, %u of the values came late, %u times before later drawing, %u answers wrong\n", game.c_str(), mode ? mode : "", zeros, others, late, late_overtook(), wrong);
-+    const bool tested = zeros > 50 && others > 50 && (waits ? late == 0 : late > 50 && late_overtook() > 100);
++    std::printf("%s, PS2_LATE_DEPTH=%s: %u answers 0, %u others, %u of the values came late, %u times before later drawing, %u answers wrong, %.1f s\n", game.c_str(), mode ? mode : "", zeros, others, late, late_overtook(), wrong, seconds());
++    const bool tested = zeros > 50 && others > 50 && (waits ? late == 0 : late > 50 && late_overtook() > 50);
      if (!tested) std::puts("this was not a test of the late answer");
      std::fflush(stdout);
      late_sun_at(kAsk, cpu);

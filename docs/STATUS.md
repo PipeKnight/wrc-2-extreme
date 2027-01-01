@@ -26,9 +26,9 @@ The game sees the same either way: 15 and 25 pictures and the saved state are eq
 An earlier form of mine let the game run on when a read was late. One read that came 119 ms late then sent the same recorded drive another way, so it was dropped before any commit. Not tried: a hard disk that really sleeps, Windows.
 `PS2_DISC_BESIDE=0` in `switches.txt` switches it off.
 Its first test without a game failed on GitHub's Windows and macOS (run 53102958345). That was the test: its made-up disk slept 1 ms for a read, which Windows turns into a tick of 15.6 ms, as long as a picture of the made-up film, so no reader could get ahead.
-With that tick imitated on Linux the same check failed 5 times of 5. The new test, from my Kaido Battle 2 port, depends on no time. It passes on Linux, there with that tick too, and as a Windows program under Wine; a reader without a lead fails it. The result on GitHub's Windows is not in yet.
+With that tick imitated on Linux the same check failed 5 times of 5. The new test, from my Kaido Battle 2 port, depends on no time. It passes on Linux, there with that tick too, and as a Windows program under Wine; a reader without a lead fails it. It passes on GitHub's Windows, macOS and Linux (run 53110640711).
 
-**Also taken:** `late-answer.patch` from my port of the first WRC, for two slow cores with the sun in view. Its test passes; the gain was measured there, not here. `reciprocal-as-divide.patch` from my WRC: Rally Evolved port against dark shapes on the road. This game has no such
+**Also taken:** `late-answer.patch` from my port of the first WRC, for two slow cores with the sun in view. Its test passes; the gain was measured there, not here. That test was too slow for Microsoft's software device on GitHub's Windows and ran into its limit of 300 seconds there; the newer form from that port draws 10 boxes instead of 100 on a graphics device. `reciprocal-as-divide.patch` from my WRC: Rally Evolved port against dark shapes on the road. This game has no such
 instruction in its 24 vector modules, so nothing changes here. Every program that the tools and tests start now names its input, because GitHub's Windows now and then refuses a start without one; `tests/test_input_handle.py` looks at all of them.
 
 ## 2026-12-31 · Steering, and compilers after the end

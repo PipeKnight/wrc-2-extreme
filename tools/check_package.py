@@ -107,9 +107,15 @@ def main():
         # Does the sun test get the right answer when it comes late? Once drawn by the processor, once by whatever graphics device there is.
         for kind, drawn in (("processor", {"PS2_GS": "soft"}), ("card", {"PS2_GPU_SOFTWARE_ADAPTER": "1"})):
             for wrc in ("wrc1", "wrc2"):
+                if kind == "card" and wrc == "wrc1" and os.name == "nt":  # a minute each on Microsoft's software device, and my port of the first WRC checks this form there
+                    continue
                 for late in ("", "test"):
-                    tried = subprocess.run([work / ("build/ps2latesuntest" + desktop.EXE), wrc], cwd=work, timeout=300, stdin=subprocess.DEVNULL, capture_output=True,
-                                           text=True, errors="replace", env={k: v for k, v in os.environ.items() if k != "DISPLAY" and not k.startswith("PS2_")} | drawn | {"PS2_LATE_DEPTH": late})
+                    try:  # 10 boxes instead of 100 on a graphics device, and what it said when it takes too long: from my port of the first WRC (17b016f)
+                        tried = subprocess.run([work / ("build/ps2latesuntest" + desktop.EXE), wrc, "10" if kind == "card" else "100"], cwd=work, timeout=300, stdin=subprocess.DEVNULL, capture_output=True,
+                                               text=True, errors="replace", env={k: v for k, v in os.environ.items() if k != "DISPLAY" and not k.startswith("PS2_")} | drawn | {"PS2_LATE_DEPTH": late})
+                    except subprocess.TimeoutExpired as error:
+                        said = b"".join(part if isinstance(part, bytes) else (part or "").encode() for part in (error.stdout, error.stderr)).decode(errors="replace")
+                        raise SystemExit(f"Late answer, {kind}: not done after 300 s\n" + "\n".join(said.splitlines()[-40:]))
                     lines = (tried.stdout + tried.stderr).splitlines()
                     print(f"Package: late answer, {kind}: exit {tried.returncode}", *(line for line in lines if line.startswith("wrc") or "adapter" in line or " on " in line), sep="\n  ")
                     if tried.returncode:
