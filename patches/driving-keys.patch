@@ -1,8 +1,8 @@
 Default keys for driving
 
 The old default keys came from an action game: the brake was on the left mouse button and "back" in the menus on the right one. Now the arrow keys
-and W A S D drive in a race and move through the menus, Space is the handbrake, Q and E change gear, C changes the view and goes back in the menus, Enter
-chooses and Esc pauses and goes on. Esc is Start alone: with Triangle as well the game paused and changed the view. The game takes the throttle and the brake from the right stick, too, and does not use
+and W A S D drive in a race and move through the menus, Space is the handbrake, Q and E change gear, C changes the view, Enter chooses and Esc pauses
+and goes back. The game takes the throttle and the brake from the right stick, too, and does not use
 that stick in its menus, so one key can send both. Nothing is on the mouse.
 
 An existing keys.ini gets the new keys only when all its keys are still the old defaults. A file with a single changed key stays as it is, and a line
@@ -53,8 +53,8 @@ diff --git a/host/keymap.cpp b/host/keymap.cpp
  }
  
 +// The driving layout: the arrow keys and W A S D drive in a race and move through the menus. The game also takes the throttle and the brake
-+// from the right stick, which does nothing in its menus, and it steers with the D-pad. So one key can work both. Esc is Start (pause); not
-+// Triangle (back in the menus) as well, because this game then changes the view when it pauses.
++// from the right stick, which does nothing in its menus, and it steers with the D-pad. So one key can work both. Esc is Start (pause) and
++// Triangle (back in the menus).
 +Config defaults() {
 +    Config c;
 +    const auto set = [&](Action a, std::vector<int> inputs) { c.inputs[a] = std::move(inputs); };
@@ -64,7 +64,7 @@ diff --git a/host/keymap.cpp b/host/keymap.cpp
 +    set(Cross, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER});
 +    set(Circle, {SDL_SCANCODE_SPACE});
 +    set(Square, {SDL_SCANCODE_LCTRL});
-+    set(Triangle, {SDL_SCANCODE_C, SDL_SCANCODE_BACKSPACE});
++    set(Triangle, {SDL_SCANCODE_C, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_ESCAPE});
 +    set(L1, {SDL_SCANCODE_Q}), set(R1, {SDL_SCANCODE_E});
 +    set(L2, {SDL_SCANCODE_B});
 +    set(L3, {SDL_SCANCODE_X}), set(R3, {SDL_SCANCODE_V});
@@ -247,7 +247,7 @@ diff --git a/host/pad_test.cpp b/host/pad_test.cpp
 +    const auto down = held(SDL_SCANCODE_DOWN), left = held(SDL_SCANCODE_A), escape = held(SDL_SCANCODE_ESCAPE);
 +    check(buttons(down) == 1u << 6 && down[6] == 255, "down: D-pad down and the brake");
 +    check(buttons(left) == 1u << 7 && left[7] == 128, "left: the D-pad steers");
-+    check(buttons(escape) == 1u << 3, "Esc: Start alone");
++    check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
 +}
 +
  int main() {

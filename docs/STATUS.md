@@ -1,10 +1,21 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · Old key files, the first start, and Auto
+
+- **An existing `keys.ini` loses the old Esc too** (`esc-pauses-only.patch`). Where the line of triangle still has exactly the old keys and Esc is also on start, Esc goes from triangle. Every other line stays, also chosen keys. It happens once; who puts Esc back keeps it.
+  The Esc change itself moved into this patch, so `driving-keys.patch` is again the same as in my ports with releases. The file also applies to the sources of the first WRC and of WRC 3; not tested in those games.
+- **The first picture no longer waits for all resolutions** (`programs-later.patch`, from my WRC 3 port). The game builds the graphics programs of the chosen resolution first and the others while it runs. The setup still builds all of them, and now waits up to 10 minutes for it instead of 3.
+- **The old shader compiler of Windows is the last choice** (`old-compiler-last.patch`, from my Rally Evolved port): without DXC, Vulkan comes first.
+- **Auto does not count pictures while vector programs are being compiled** (`auto-compiling.patch`, from my TOCA Race Driver 3 port). It took the slow way for a slow graphics card, went to 1x and stayed there.
+
+Checked on Linux: the patches apply from scratch and the game builds. `ps2padtest` has no failure in all four layouts (219 checks with the classic one), nor has the new `ps2autoscaletest`, which the package check now runs as well.
+**Not tried yet:** the game with these patches, on a graphics card or on Windows.
+
 ## 2027-01-01 · Esc no longer moves the camera
 
 A player who tried a build of these sources saw the camera change when Esc opened the pause menu. Esc pressed Start and Triangle together, and Triangle is the view button. Tried from a saved state while driving in Cyprus, drawn by the processor:
 Start alone pauses and goes on with the same view. Both together pause too, but the camera is further back then, also after the pause. Esc is now Start alone, as in my WRC 4 port; in the menus C and Backspace go back. `ps2padtest` checks the key.
-A `keys.ini` from an earlier build keeps its old Esc. Not tried: the changed build in the game with a real keyboard.
+Not tried: the changed build in the game with a real keyboard. What happens to an existing `keys.ini` stands in the section above.
 
 ## 2027-01-01 · The final form of the disc reader
 

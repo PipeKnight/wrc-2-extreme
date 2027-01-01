@@ -1,0 +1,113 @@
+Esc pauses without changing the view
+
+Esc stood in the lines of start and triangle, to go back in the menus as well. But triangle changes the view in a race: in WRC II Extreme both together
+pause the game and move the camera, which a player reported. Now Esc is start alone; C and Backspace go back in the menus.
+
+An existing keys.ini: where the line of triangle still has exactly the old keys and Esc is also in the line of start, Esc is taken from triangle. Every
+other line stays, also keys that the player chose. That happens once; a mark at the end of the file remembers it.
+
+By PipeKnight. The same file fits my ports of the first WRC, WRC II Extreme and WRC 3, at the end of the order. Test: ps2padtest. No game code.
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index 94fa664..35dbf1c 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -54,2 +54,3 @@ constexpr Info kInfo[ActionCount] = {
+ constexpr int kScancodes = SDL_NUM_SCANCODES;
++constexpr const char *kEscMark = "# layout: Esc pauses only (this line tells the program that Esc has been taken from the line of triangle)";
+ constexpr const char *kLayoutMark = "# layout: driving keys (this line tells the program that the keys above are not the old ones)";
+@@ -221,3 +222,3 @@ Config defaults() {
+     set(Square, {SDL_SCANCODE_LCTRL});
+-    set(Triangle, {SDL_SCANCODE_C, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_ESCAPE});
++    set(Triangle, {SDL_SCANCODE_C, SDL_SCANCODE_BACKSPACE});  // not Esc as well: with Start it paused and changed the view
+     set(L1, {SDL_SCANCODE_Q}), set(R1, {SDL_SCANCODE_E});
+@@ -488,3 +489,3 @@ std::string default_file_text() {
+         "# pace = 30\n";
+-    t += "\n" + std::string(kLayoutMark) + "\n";
++    t += "\n" + std::string(kLayoutMark) + "\n" + kEscMark + "\n";
+     return t;
+@@ -597,5 +598,23 @@ bool assign_input(Config &config, int action, int input, std::vector<int> &chang
+ 
++// Esc used to stand in the lines of start and triangle. Where triangle still has exactly the keys it had then, Esc goes; every other line stays. Once
++// only: a player who wants Esc there again gets it.
++static bool esc_pauses_only(std::string &text) {
++    if (text.find(kEscMark) != std::string::npos) return false;
++    Config held = defaults();
++    const std::vector<int> now = held.inputs[Triangle];
++    std::vector<int> before = now;
++    before.push_back(SDL_SCANCODE_ESCAPE);
++    std::vector<std::string> problems;
++    parse(text, held, problems);
++    const std::vector<int> &start = held.inputs[Start];
++    if (held.inputs[Triangle] != before || std::find(start.begin(), start.end(), SDL_SCANCODE_ESCAPE) == start.end()) return false;
++    text = with_inputs(text, Triangle, now);
++    if (!text.empty() && text.back() != '\n') text += '\n';
++    text += std::string(kEscMark) + "\n";
++    return true;
++}
++
+ bool renew_defaults(std::string &text, Config &base) {
+     base = defaults();
+-    if (text.find(kLayoutMark) != std::string::npos) return false;
++    if (text.find(kLayoutMark) != std::string::npos) return esc_pauses_only(text);
+     // A file of an older version: a line that is missing there means the old key.
+@@ -613,3 +632,3 @@ bool renew_defaults(std::string &text, Config &base) {
+     if (!text.empty() && text.back() != '\n') text += '\n';
+-    text += std::string(kLayoutMark) + "\n";
++    text += std::string(kLayoutMark) + "\n" + kEscMark + "\n";
+     return true;
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index b4f3e42..2da56a9 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -93,3 +93,3 @@ Config old_defaults();  // of the versions before the driving layout
+ // For the text of a key file from an older version: when all its keys are still the old defaults, they are replaced by the new ones and true
+-// comes back. Otherwise nothing changes. `base` is what a line that is missing in the file stands for.
++// comes back. In a newer file Esc is taken from triangle (see esc_pauses_only). Otherwise nothing changes. `base` is what a line that is missing in the file stands for.
+ bool renew_defaults(std::string &text, Config &base);
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+index 9723872..3f2ecce 100644
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -668,2 +668,27 @@ void test_key_layout() {
+ 
++    // files of the versions that had Esc on triangle as well
++    const std::vector<int> both{SDL_SCANCODE_C, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_ESCAPE};
++    std::string earlier = default_file_text();
++    earlier.erase(earlier.find("# layout: Esc"));
++    const std::string without = earlier;
++    earlier = with_inputs(earlier, Triangle, both);
++    text = earlier;
++    check(renew_defaults(text, base), "Esc is taken from triangle");
++    read = base, problems.clear();
++    parse(text, read, problems);
++    same = problems.empty();
++    for (int a = 0; a < ActionCount; ++a) same = same && read.inputs[a] == defaults().inputs[a];
++    check(same && text.find(without) == 0, "and nothing else changes");
++    text = with_inputs(text, Triangle, both), again = text;
++    check(!renew_defaults(again, base) && again == text, "once only: who puts Esc back keeps it");
++    text = with_inputs(earlier, Square, {SDL_SCANCODE_N});
++    check(renew_defaults(text, base), "also where another key was chosen");
++    read = base;
++    parse(text, read, problems);
++    check(read.inputs[Square] == std::vector<int>{SDL_SCANCODE_N} && read.inputs[Triangle] == defaults().inputs[Triangle] && read.inputs[Start] == defaults().inputs[Start], "which stays");
++    for (const auto &[action, keys] : {std::pair<Action, std::vector<int>>{Triangle, {SDL_SCANCODE_C, SDL_SCANCODE_ESCAPE}}, {Start, {SDL_SCANCODE_P}}}) {
++        text = with_inputs(earlier, action, keys), again = text;
++        check(!renew_defaults(again, base) && again == text, "chosen keys for triangle or start stay as they are");
++    }
++
+     Config c = defaults();
+@@ -693,3 +718,3 @@ void test_key_layout() {
+     check(buttons(left) == 1u << 7 && left[7] == 128, "left: the D-pad steers");
+-    check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
++    check(buttons(escape) == 1u << 3, "Esc: Start alone");
+ }
+diff --git a/host/window.cpp b/host/window.cpp
+index 453e584..00cae67 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -689,3 +689,3 @@ void load_keys() {
+         }
+-        std::fprintf(stderr, "[keys] the old default keys were unchanged: replaced by the driving layout\n");
++        std::fprintf(stderr, "[keys] default keys of an earlier version were unchanged: replaced by the new ones\n");
+     }

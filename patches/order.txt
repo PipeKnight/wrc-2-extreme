@@ -163,3 +163,7 @@ stop-compilers.patch
 reciprocal-as-divide.patch
 late-answer.patch
 disc-beside.patch
+programs-later.patch
+old-compiler-last.patch
+auto-compiling.patch
+esc-pauses-only.patch
