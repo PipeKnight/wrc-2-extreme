@@ -1,5 +1,34 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · What is still compiled while playing, and a slow disk
+
+**Nothing is compiled while playing** in what was tried. The setup ran from the real disc as a player runs it, and the game then used only the folder that it left. It found 560 vector programs in the unpacked game and prepared them all. Counted afterwards:
+
+| Run | Vector programs compiled | Game code translated | Start addresses missed |
+| --- | --- | --- | --- |
+| New Zealand, rain, whole stage | 0 | 0 | 0 |
+| Sweden, night, whole stage | 0 | 0 | 0 |
+| Cyprus and Monaco, part of a stage each | 0 | 0 | 0 |
+| From power-on, and the service area | 0 | 0 | 0 |
+
+The port accepts one edition, SCES-50934. The setup searches the player's own program, so one with another checksum would be prepared in the same way; no such disc was there to try. Not covered: the other countries with this folder, split screen, and what the
+graphics card's driver compiles for itself (these runs drew with the processor). The Fast and the Furious also prepares the starts of loops. That would be 103 more places here; no run has needed one.
+
+**The disc image is read beside the game** (`disc-beside.patch`, from my Rumble Racing port). Until now a read ran on the game's own thread, and a slow disk stopped picture and sound. Tried in a window with every 15th read made 0.7 seconds slower, processor renderer, real disc:
+
+| | Waited for the disc before | Now |
+| --- | --- | --- |
+| From power-on through the films, 2,500 frames | 28.1 s | 2.7 s |
+| From the menu into a drive in Cyprus, 1,450 frames | 9.2 s | 12.0 s |
+
+Films gain much. Loading did not: it jumps about on the disc, and reading ahead adds reads, each of which can be one of the slow ones in this test. While driving, the two stretches that were counted read nothing from the disc.
+The game sees the same either way: 15 and 25 pictures and the saved state are equal byte for byte, with a fast and a slow disk, with and without the patch.
+An earlier form of mine let the game run on when a read was late. One read that came 119 ms late then sent the same recorded drive another way, so it was dropped before any commit. Not tried: a hard disk that really sleeps, Windows.
+`PS2_DISC_BESIDE=0` in `switches.txt` switches it off.
+
+**Also taken:** `late-answer.patch` from my port of the first WRC, for two slow cores with the sun in view. Its test passes; the gain was measured there, not here. `reciprocal-as-divide.patch` from my WRC: Rally Evolved port against dark shapes on the road. This game has no such
+instruction in its 24 vector modules, so nothing changes here. Every program that the tools and tests start now names its input, because GitHub's Windows now and then refuses a start without one; `tests/test_input_handle.py` looks at all of them.
+
 ## 2026-12-31 · Steering, and compilers after the end
 
 **The game limits the steering at speed.** Read from its memory in the United Kingdom, Crychan R, software renderer, 13 starts, both directions: with the stick at full lock the front wheels stand at about 40 degrees near a standstill, 36 at 28 km/h,

@@ -1,0 +1,166 @@
+Late depth values do not wait behind the next picture any more
+
+The game asks for the values it read late (late-depth.patch) early in its next picture. The request went to the end of the drawing thread's
+queue, behind everything the game had already drawn of that picture. Measured in WRC 1 with the sun in view, on two slow cores: the values had left
+the game's picture 4 ms after the read, the game asked after 15 ms, and its request had its turn after 24. The answer itself then took no time.
+Now the drawing thread looks between two messages whether the game waits, and hands the values over as soon as it has passed the read itself. The
+message at the end of the queue only wakes a drawing thread that has nothing to do.
+
+Needs late-depth.patch, late-depth-places.patch and late-sun.patch. For every game with late depth values.
+ps2latesuntest puts a hundred large boxes behind each picture; most answers have to come before those are drawn.
+
+diff --git a/runtime/include/ps2/late_depth.hpp b/runtime/include/ps2/late_depth.hpp
+index a0d6f41..43701ef 100644
+--- a/runtime/include/ps2/late_depth.hpp
++++ b/runtime/include/ps2/late_depth.hpp
+@@ -12,6 +12,9 @@ struct Cpu;
+ // With `step` there are two such places, at address and address + step, read back one after the other; one call takes the values of both.
+ void late_depth(std::uint32_t address, std::uint32_t bytes, std::uint32_t step = 0);
+ 
++// How often the values were handed over before the drawing thread had done what it was given after the read. For tests.
++std::uint32_t late_overtook();
++
+ // The same for the first two WRC games, which read a row of 32 depth values into the scratchpad, look at one of them at once and store only that:
+ // whether it is 0 (SB) or the value itself (SW). PS2_LATE_SUN=PLACE,STORE,X,CODE[,CODE...] (hexadecimal): PLACE is where the row goes, STORE the
+ // instruction that stores the answer, X the distance from there to the x that was asked about (-8 is fine), and CODE all the places that touch an
+diff --git a/runtime/src/gs/gs.cpp b/runtime/src/gs/gs.cpp
+index 2f8f3da..353ccdb 100644
+--- a/runtime/src/gs/gs.cpp
++++ b/runtime/src/gs/gs.cpp
+@@ -1559,6 +1559,12 @@ static void write_packed_generic(std::uint32_t reg, const Reg128 &q) {
+ void write_image(const std::uint8_t *data, std::uint32_t qwords) { feed_image(data, static_cast<std::size_t>(qwords) * 16); }
+ 
+ std::atomic<std::uint32_t> g_downloads{0};
++// Late depth values are handed over out of turn. The game numbers its late reads and asks for all up to one of them (g_late_asked); the drawing
++// thread looks at that between two messages and answers as soon as it has passed the read itself. The message behind it all (kLateDepthNow) only
++// wakes a drawing thread that has nothing to do: waiting for its turn would mean waiting for everything drawn since.
++std::atomic<std::uint32_t> g_late_asked{0}, g_late_served{0}, g_late_overtook{0};
++std::uint32_t g_late_passed = 0;  // drawing thread: the reads it has passed
++void serve_late(bool in_turn);
+ 
+ // The depth round trip (issue #122). Digital Devil Saga reads its whole depth buffer back every frame and later
+ // writes the same bytes back, never looking at them on the EE; waiting for the drawing thread for that was half of its emulation
+@@ -1983,6 +1989,7 @@ struct LateDepth {
+     bool sun = false;           // PS2_LATE_SUN: `home` lies in the scratchpad and only the answer is stored, at `answer`
+     std::uint32_t answer = 0;
+     bool raw = false;           // the value itself, not whether it is 0
++    std::uint32_t reads = 0;    // the late reads so far
+     alignas(16) std::uint8_t bytes[2][0x200];
+ } g_late;
+ 
+@@ -1998,6 +2005,7 @@ bool take_late(std::uint8_t *data, std::uint32_t offset, std::uint32_t bytes) {
+     std::memset(data, g_late.test ? 0xA5 : 0, bytes);
+     taken += bytes;
+     if (taken == g_late.size) {
++        ++g_late.reads;
+         queue::post(queue::kLateDepth, g_late.at, 0, nullptr, 0);
+         static std::uint32_t reads = 0;
+         if (g_late.test && ++reads % 50 == 1) std::fprintf(stderr, "[late-depth] frame %llu: read %u came late\n", static_cast<unsigned long long>(frames_run()), reads);
+@@ -2010,13 +2018,20 @@ bool finish_late_depth() {
+     if (!g_late.taken[0] && !g_late.taken[1]) return false;
+     const std::uint32_t seen = g_downloads.load();
+     std::uint32_t posts = 0;
+-    if (g_late.taken[0] == g_late.size || g_late.taken[1] == g_late.size) queue::post(queue::kLateDepthNow, 0, 0, nullptr, 0), ++posts;
++    const bool whole = g_late.taken[0] == g_late.size || g_late.taken[1] == g_late.size;
++    if (whole) {
++        g_late_asked.store(g_late.reads, std::memory_order_release);
++        queue::post(queue::kLateDepthNow, 0, 0, nullptr, 0);
++    }
+     for (int place = 0; place < 2; ++place)
+         if (g_late.taken[place] && g_late.taken[place] < g_late.size) {  // in the middle of the read: the values so far, as an ordinary read, and the game's next piece is one too
+             const std::uintptr_t target = reinterpret_cast<std::uintptr_t>(g_late.bytes[place]);
+             queue::post(queue::kDownload, g_late.taken[place] / 16, 0, &target, sizeof target), ++posts;
+         }
+     for (std::uint32_t now = g_downloads.load(); now - seen < posts; now = g_downloads.load()) queue::wait(g_downloads, now, queue::Wait::Download);
++    if (whole)
++        for (std::uint32_t now = g_late_served.load(std::memory_order_acquire); now != g_late.reads; now = g_late_served.load(std::memory_order_acquire))
++            queue::wait(g_late_served, now, queue::Wait::Download);
+     for (int place = 0; place < 2; ++place) {
+         if (g_late.sun && g_late.taken[place] == g_late.size) {  // the row itself was looked at only once, for the answer
+             if (g_late.answer) {
+@@ -2037,6 +2052,7 @@ bool finish_late_depth() {
+ 
+ // Drawing thread: the game has read the whole rectangle into this place.
+ void late_read(std::uint32_t place) {
++    ++g_late_passed;
+ #ifdef PS2_GPU
+     if (LateSource &l = g_late_sources[g_late_last]; l.copied && !l.claimed) {
+         l.claimed = true;
+@@ -2066,6 +2082,18 @@ void late_settle() {
+ }  // namespace
+ #endif
+ 
++// Drawing thread, between two messages: the values the game waits for, if the reads they come from have been passed.
++void serve_late(bool in_turn) {
++    const std::uint32_t asked = g_late_asked.load(std::memory_order_acquire);
++    if (asked == g_late_served.load(std::memory_order_relaxed) || static_cast<std::int32_t>(g_late_passed - asked) < 0) return;
++#ifdef PS2_GPU
++    late_settle();
++#endif
++    if (!in_turn) g_late_overtook.fetch_add(1, std::memory_order_relaxed);
++    g_late_served.store(asked, std::memory_order_release);
++    queue::notify(g_late_served);
++}
++
+ void read_image(std::uint8_t *data, std::uint32_t qwords) {
+     DownloadKey key = g_shadow;
+     key.qwords = qwords;
+@@ -2522,6 +2550,7 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
+     trip::serve_all();
+     for (std::uint32_t n = 1; queue::render().peek(h, payload); ++n) {
+         trip::serve_all();  // a thread that touched a depth download's memory waits for its bytes
++        serve_late(h.type == queue::kLateDepthNow);
+         if (!(n & 7u) && std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() > budget_ms) return Rendered::busy;
+         bool presented = false;
+         hitch::Clock::time_point step_start{};
+@@ -2566,13 +2595,7 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
+             break;
+         }
+         case queue::kLateDepth: late_read(h.arg0); break;
+-        case queue::kLateDepthNow:
+-#ifdef PS2_GPU
+-            late_settle();
+-#endif
+-            g_downloads.fetch_add(1);
+-            queue::notify(g_downloads);
+-            break;
++        case queue::kLateDepthNow: break;  // serve_late() above
+         case queue::kDownloadTrip: {
+ #ifdef PS2_GPU
+             trip::Payload p;
+@@ -2821,6 +2844,8 @@ const ps2::LateSun &ps2::late_sun() {
+     return sun;
+ }
+ 
++std::uint32_t ps2::late_overtook() { return gs::g_late_overtook.load(); }
++
+ bool ps2::late_sun_at(std::uint32_t pc, const Cpu &c) {
+     const LateSun &sun = late_sun();
+     if (std::find(sun.code.begin(), sun.code.end(), pc) == sun.code.end()) return false;
+diff --git a/tests/late_sun.cpp b/tests/late_sun.cpp
+index fc30468..4abc810 100644
+--- a/tests/late_sun.cpp
++++ b/tests/late_sun.cpp
+@@ -5,7 +5,8 @@
+ // Each made-up picture asks for two answers. For each it draws a row of depth that is 0 on the left and another value in every picture on the
+ // right, reads 32 of them back into the scratchpad, draws over them, looks at one and stores the answer as the game does: WRC 1 the value itself
+ // (SW, the x 8 bytes before it), WRC II Extreme whether it is 0 (SB, the x 3 bytes after it). At the start of the next picture both answers have to
+-// be right, whatever the scratchpad held meanwhile. Unless PS2_LATE_DEPTH=0 is set, the values also have to come late, or nothing was tested.
++// be right, whatever the scratchpad held meanwhile. Unless PS2_LATE_DEPTH=0 is set, the values also have to come late, or nothing was tested. A
++// picture ends with a hundred large boxes, and most answers have to come before those are drawn.
+ #include "gs/gif.hpp"
+ #include "gs/gs.hpp"
+ #include "gs/queue.hpp"
+@@ -125,9 +126,10 @@ int main(int argc, char **argv) {
+             else g_ram[kTable + slot * step + answer] = value != 0;
+             expected[slot] = raw ? right : right != 0;
+         }
++        for (std::uint32_t k = 0; k < 100; ++k) box(0, 0, kWidth, kHeight, k + 1);  // the game is ahead of the drawing thread
+     }
+-    std::printf("%s, PS2_LATE_DEPTH=%s: %u answers 0, %u others, %u of the values came late, %u answers wrong\n", game.c_str(), mode ? mode : "", zeros, others, late, wrong);
+-    const bool tested = zeros > 50 && others > 50 && (waits ? late == 0 : late > 50);
++    std::printf("%s, PS2_LATE_DEPTH=%s: %u answers 0, %u others, %u of the values came late, %u times before later drawing, %u answers wrong\n", game.c_str(), mode ? mode : "", zeros, others, late, late_overtook(), wrong);
++    const bool tested = zeros > 50 && others > 50 && (waits ? late == 0 : late > 50 && late_overtook() > 100);
+     if (!tested) std::puts("this was not a test of the late answer");
+     std::fflush(stdout);
+     late_sun_at(kAsk, cpu);

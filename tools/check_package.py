@@ -65,7 +65,7 @@ def main():
             with log.open("wb") as stream:
                 code = subprocess.run([work / desktop.RUNNER, program, "--pal", "--frames", str(frames), "--no-record", "--game-dir", work,
                                        "--quick-dir", work, *options], env=env, cwd=work, stdout=stream, stderr=subprocess.STDOUT,
-                                      timeout=300).returncode
+                                      timeout=300, stdin=subprocess.DEVNULL).returncode
             logs[name] = log.read_text(errors="replace")
             if code or "[peek] 00101000: 00005AA5" not in logs[name] or f"stopped after {frames} frames" not in logs[name]:
                 raise SystemExit(f"{name}: exit {code}\n{logs[name][-4000:]}")
@@ -85,7 +85,7 @@ def main():
             try:
                 with log.open("wb") as stream:
                     code = subprocess.run([work / desktop.RUNNER, program, "--pal", "--frames", "2", "--no-record", "--game-dir", work, "--quick-dir", work, "--window"],
-                                          env=dict(card, **extra), cwd=work, stdout=stream, stderr=subprocess.STDOUT, timeout=600).returncode
+                                          env=dict(card, **extra), cwd=work, stdout=stream, stderr=subprocess.STDOUT, timeout=600, stdin=subprocess.DEVNULL).returncode
             except subprocess.TimeoutExpired:
                 code = "none, stopped after 600 s"
             text = log.read_text(errors="replace")
@@ -93,7 +93,7 @@ def main():
             print(f"Package: {name}: exit {code}", *(seen if extra else [line for line in seen if "adapter" in line or " on " in line or "software renderer" in line]), sep="\n  ")
             if not extra and (code or "[peek] 00101000: 00005AA5" not in text):
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
-        tests = ("ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2vusumtest", "ps2formattest", "ps2vuroundtest", "ps2vucleanuptest", "ps2vifquicktest", "ps2vifunpacktest", "ps2iopheldtest", "ps2decodecachetest", "ps2displaysettingstest", "ps2exitcompilerstest")
+        tests = ("ps2reciprocaltest", "ps2discbesidetest", "ps2uploadtest", "ps2startsdltest", "ps2frameclocktest", "ps2vusumtest", "ps2formattest", "ps2vuroundtest", "ps2vucleanuptest", "ps2vifquicktest", "ps2vifunpacktest", "ps2iopheldtest", "ps2decodecachetest", "ps2displaysettingstest", "ps2exitcompilerstest")
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2frameplacetest", "ps2latesuntest", *tests], check=True)
         for test in tests:
             subprocess.run([work / ("build/" + test + desktop.EXE)], cwd=work, check=True, timeout=900)  # ps2vucleanuptest tries every number
@@ -116,12 +116,12 @@ def main():
                         raise SystemExit("\n".join(lines[-30:]))
         for layout in ("classic", "racing-triggers", "wheel"):
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
-                           env=dict(env, PS2_PAD_PROFILE=layout))
+                           env=dict(env, PS2_PAD_PROFILE=layout), stdin=subprocess.DEVNULL)
         subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
-                       env=dict(env, PS2_PAD_PROFILE="racing-triggers", PS2_PAD_PEDAL_STICK="40"))
+                       env=dict(env, PS2_PAD_PROFILE="racing-triggers", PS2_PAD_PEDAL_STICK="40"), stdin=subprocess.DEVNULL)
         listed = args.support.resolve() / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # every 8BitDo entry of the list
         subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=240, stdout=subprocess.DEVNULL,
-                       env=dict(env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows"))
+                       env=dict(env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows"), stdin=subprocess.DEVNULL)
         print("Package: controller tests passed for the classic, racing trigger and wheel layouts, for triggers on the right stick and for the list of controllers")
 
 

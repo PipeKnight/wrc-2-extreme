@@ -160,3 +160,6 @@ late-sun.patch
 pedal-stick.patch
 f1-display-settings.patch
 stop-compilers.patch
+reciprocal-as-divide.patch
+late-answer.patch
+disc-beside.patch
