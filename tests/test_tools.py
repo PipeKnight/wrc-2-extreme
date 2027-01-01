@@ -328,7 +328,7 @@ class Player(unittest.TestCase):
     def test_every_choice_of_the_start_window_is_an_option(self):
         import shlex
         lists = re.findall(r"new StartWindow\.Setting\((.*?)\)[,);]", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"), re.S)
-        self.assertEqual(len(lists), 6)
+        self.assertEqual(len(lists), 7)
         for setting in lists:
             choices = [(c + "|").split("|")[:2] for c in re.findall(r'"([^"]*)"', setting)[2:]]
             self.assertEqual([options for _, options in choices].count(""), 1, setting)
@@ -458,6 +458,10 @@ class Player(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()) as out:
                     desktop.warm_card(Path(temp), command, "clang++")
                 self.assertIn("was not prepared", out.getvalue())
+            lines = ["[cpu] Some Processor: 8 logical processors", "[gpu] Some Card (1.2.3) on Direct3D 12", "[ee] stopped after 2 frames, 5 cycles"]
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                desktop.warm_card(Path(temp), [sys.executable, "-c", f"print({chr(10).join(lines)!r})"], "clang++")
+            self.assertEqual(out.getvalue().splitlines()[1:], ["Processor: Some Processor: 8 logical processors", "Graphics card: Some Card (1.2.3) on Direct3D 12", "Graphics card ready"])
 
     def test_no_part_of_the_setup_outlives_it(self):
         part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True);print('up',flush=True);time.sleep(60)"
@@ -773,6 +777,9 @@ class Player(unittest.TestCase):
                     raise RuntimeError("a reason")
             text = path.read_text(encoding="utf-8")
             self.assertTrue("a step" in text and "Error: a reason" in text and str(path) in out.getvalue(), text)
+            self.assertRegex(text, r"(?m)^  0:00 a step$")
+            self.assertRegex(text, r"(?m)^Failed after  0:00$")
+            self.assertEqual(out.getvalue().splitlines()[0], "a step")  # the times stand only in the file
             self.assertNotIn(str(Path.home()), text)
 
     def test_a_refused_second_start_has_its_own_number_and_words(self):

@@ -1,5 +1,17 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · Helper threads to switch on, and a setup log that says more
+
+**Helper threads on Windows, on trial.** Two more threads share the work of drawing. They are on by default on Linux and off on Windows. `--helper-threads on` switches both on, `off` both off; the same choice is in the Windows start window and in the launcher profile. Nothing changes for players who leave it alone.
+
+- `helper-wait.patch`, unchanged from Rumble Racing: showing a picture can send the window a message, and the window's thread was waiting for the helper, so the game could stand still for ever. Now it answers while it waits.
+- **Why:** with both on, four slow cores gave about 72 instead of 63 pictures a second at 2x and 75 instead of 46 at 3x in Sweden's snow. Measured on Linux with Vulkan, before this patch; see the next section.
+- **Pictures:** Sweden in the snow, 2x, drawn by a software card with Vulkan: helpers off, on, and on with the hand-over made late by up to 3 ms. 8 of 8 pictures, 20 apart, are the same as from the build before. `ps2tilelisttest` passes.
+- **In the workflow on Windows** the packaged runner now shows 300 pictures in a real window on Direct3D 12 (Microsoft's software device) with a message to the window before each one, helpers off and on. This has not run yet.
+- **Not checked:** the game itself with them on Windows, a real card there, full screen, closing the window while they work. They take more memory; how much was not measured here.
+
+**The setup log** now begins every line with the minutes and seconds since the start and ends with the whole time. Before "Graphics card ready" it names the processor and the graphics card. What the player and the launcher see on the screen stays as it was, apart from those two lines. Unit tests cover both.
+
 ## 2027-01-01 · Speed beside WRC 3, and Sweden in the snow
 
 A player finds this game slower than WRC 3 and 4, most of all at 2x in Sweden's snow. **Side by side on the same computer it is not slower; it does less work in every picture.** So the cause on that PC is still unknown. Its game log is needed.
@@ -59,7 +71,7 @@ A player finds this game slower than WRC 3 and 4, most of all at 2x in Sweden's 
    | WRC 3, 2x | 55, 54 | 65, 69 |
    | WRC 3, 3x | 44, 38 | 58, 56 |
 
-   On two cores they brought nothing. Needed first: `helper-wait.patch` from Rumble Racing (without it a window on Windows could hang), then a try on real Windows with Direct3D 12.
+   On two cores they brought nothing. They can be switched on since then, see the section above. Still needed: a try on real Windows with Direct3D 12.
 2. **The tile lists at 2x and more,** the part that grows with the resolution and with the snow. No remedy is known yet.
 
 **Not checked:** Windows, Direct3D 12, AMD and Intel cards, a weak card, full screen. All of these may explain the player's impression, and none of them can be seen here.

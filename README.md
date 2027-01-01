@@ -48,7 +48,10 @@ When the game is ready, the setup deletes what only it needed. The compiler stay
 F1, or Select and Start together, opens the menu. **Display settings** there has full screen, the window size, VSync, less input lag and a line with the pictures a second. The choices are kept in `keys.ini`.
 What the start sets, such as `--vsync` or `--size`, wins over them.
 
-On Windows the start window has full screen, the resolution, VSync, the kind of controls and the graphics interface. "As set in the F1 menu" leaves a choice to the game's own menu.
+On Windows the start window has full screen, the resolution, VSync, the kind of controls, the graphics interface and the helper threads. "As set in the F1 menu" leaves a choice to the game's own menu.
+
+**Helper threads** (start window, RecompLauncher, or `--helper-threads on`): two more threads share the work of drawing. On Linux they are always on. On Windows they are new and off at first: with four processor cores or more they may
+make the game faster at 2x and higher, and they take more memory. If the picture stops or looks wrong with them, switch them off again and tell me.
 
 **Picture format** (F1, Display settings, or the start window): **4:3** is the picture as the game has it. **16:9, stretched** pulls the whole picture wide. With the **wide race camera** a race fills a window or screen that is wider than 4:3, up to 32:9, and shows more of the road. The speedometer and the other displays keep their shape and stand nearer to the middle; the menus and the service area stay 4:3.
 

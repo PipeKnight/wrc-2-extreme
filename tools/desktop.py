@@ -141,7 +141,7 @@ def playing(data, card):
 class Log:
     """What the setup prints also goes to a file: a launcher may show only that it failed."""
     def __init__(self, path):
-        self.path, self.screen = path, sys.stdout
+        self.path, self.screen, self.began, self.fresh = path, sys.stdout, time.monotonic(), True
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -151,9 +151,20 @@ class Log:
         return self
 
     def write(self, text):
-        self.file.write(text)
+        for i, line in enumerate(text.split("\n")):  # in the file every line begins with the minutes and seconds since the start
+            if i:
+                self.file.write("\n")
+                self.fresh = True
+            if line and self.fresh:
+                self.file.write(self.time() + " ")
+                self.fresh = False
+            self.file.write(line)
         self.file.flush()
         return self.screen.write(text)
+
+    def time(self):
+        minutes, seconds = divmod(int(time.monotonic() - self.began), 60)
+        return f"{minutes:3}:{seconds:02}"
 
     def flush(self):
         self.screen.flush()
@@ -166,6 +177,7 @@ class Log:
             return
         if error:
             self.file.write(f"Error: {error}\n")
+        self.file.write(f"{'Failed' if error else 'Finished'} after{self.time()}\n")
         self.file.close()
         if error:
             print(f"Setup log: {self.path}", flush=True)
@@ -339,7 +351,7 @@ def warm_card(slot, command, compiler, api="auto"):
                PS2_PREWARM_STANDARD="1")  # every resolution now; the game itself builds only the chosen one before its first picture
     if sys.platform == "darwin":
         env["PS2_SDL_RENDERER"] = "1"  # SDL has no Metal window without a screen; the card's programs are made all the same
-    log = slot / "warm-card.log"
+    log, card = slot / "warm-card.log", None
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
             together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
@@ -349,7 +361,12 @@ def warm_card(slot, command, compiler, api="auto"):
             api = "Metal" if sys.platform == "darwin" else "Direct3D 12 or Vulkan" if os.name == "nt" else "Vulkan"
             print(f"No graphics card with {api} could be used. The processor will draw the picture, which is usually too slow to play", flush=True)
             return
-        ready = "stopped after 2 frames" in text and re.search(r"^\[gpu\] .* on (Vulkan|Direct3D 12|Metal)$", text, re.M) and "FAILED" not in text
+        card = re.search(r"^\[gpu\] (.* on (?:Vulkan|Direct3D 12|Metal))$", text, re.M)
+        ready = "stopped after 2 frames" in text and card and "FAILED" not in text
+        if processor := re.search(r"^\[cpu\] (.*)", text, re.M):
+            print(f"Processor: {processor[1].strip()}", flush=True)
+        if card:
+            print(f"Graphics card: {card[1]}", flush=True)
     except (OSError, subprocess.SubprocessError):
         ready = False
     print("Graphics card ready" if ready else f"The graphics card was not prepared, so the first start can take longer; see {log}", flush=True)
@@ -543,6 +560,8 @@ def play(args, slot, info, image, compiler):
         env.update(PS2_PICTURE_FORMAT=args.picture, PS2_PICTURE_FORMAT_KEEP="1" if args.remember_picture else "0")
     if args.vsync:
         env.update(PS2_PRESENT_MODE="fifo" if args.vsync == "on" else "immediate", SDL_RENDER_VSYNC="1" if args.vsync == "on" else "0")
+    if args.helper_threads:  # together: the second one alone was slower in Rumble Racing on two cores
+        env.update(dict.fromkeys(("PS2_TILE_THREAD", "PS2_GPU_SUBMIT_THREAD"), "1" if args.helper_threads == "on" else "0"))
     if args.scale == "low-spec":
         env.update(PS2_AUTO_SCALE="0", PS2_SCALE="1", PS2_NO_VU_THREAD="1", PS2_HW_CHECK_THREADS="0", PS2_VU_LIVE_JOBS="1")
     elif args.scale:
@@ -580,6 +599,7 @@ def main():
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")
     p.add_argument("--vsync", choices=("on", "off"))
+    p.add_argument("--helper-threads", choices=("on", "off"), help="two more threads share the work of drawing; usually only on Linux")
     picture = p.add_mutually_exclusive_group()  # without one the choice in the F1 menu counts, 4:3 at first
     for option, word in (("--original-aspect", "4:3"), ("--widescreen", "16:9"), ("--wide-camera", "wide")):
         picture.add_argument(option, dest="picture", action="store_const", const=word)
