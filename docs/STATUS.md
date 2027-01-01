@@ -1,5 +1,69 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · Speed beside WRC 3, and Sweden in the snow
+
+A player finds this game slower than WRC 3 and 4, most of all at 2x in Sweden's snow. **Side by side on the same computer it is not slower; it does less work in every picture.** So the cause on that PC is still unknown. Its game log is needed.
+
+**How it was measured:** recorded drives of both games, Linux, Vulkan, a strong NVIDIA card, slow cores, no speed limit, a busy server. Runs next to each other can be compared; runs an hour apart differ by up to 30 %. Snow is the real weather of Sweden's third stage here and of SS2 in WRC 3.
+
+| Snow | WRC II | WRC 3 |
+| --- | --- | --- |
+| 1x, two cores, pictures a second | 64.7 | 59.1 |
+| 2x, two cores | 55.1 | 47.8 |
+| 2x, two cores, threads as on Windows | 56.1 | 50.4 |
+| 2x, processor time a picture, all threads | 35.6 ms | 41.1 ms |
+| 2x, time on the card, three rounds | 5.9 ms | 9.4 ms |
+
+**Work in one picture:**
+
+| | II, clear | II, snow | 3, snow | 3, start | 3, crowd |
+| --- | --- | --- | --- | --- | --- |
+| Shapes | 29,100 | 42,200 | 48,800 | 101,300 | 96,700 |
+| Drawing calls | 602 | 792 | 723 | 2,560 | 2,316 |
+| Batches on the card | 21 | 21 | 90 | 89 | 88 |
+| Textures from memory | 278 | 297 | 411 | 416 | 380 |
+| Palette loads | 333 | 371 | 835 | 4,065 | 3,905 |
+| Vector programs started | 1,546 | 2,484 | 2,707 | 7,396 | 6,860 |
+| Waits for values from the card, late or interpreted vector programs | 0 | 0 | 0 | 0 | 0 |
+
+**Where the processor time goes** (2x, threads as on Windows, ms a picture, by thread):
+
+| | II, clear | II, snow | 3, snow | 3, start |
+| --- | --- | --- | --- | --- |
+| Drawing | 11.5 | 14.6 | 17.2 | 31.4 |
+| Game and I/O processor | 8.9 | 10.2 | 11.1 | 15.1 |
+| Vector programs | 5.4 | 8.7 | 9.1 | 14.8 |
+
+- **The drawing thread is the limit.** The game waits for it, not for the card. Up to about 4 ms of it at 2x is a copy of the finished picture that only this test makes: with a real window the card shows the picture itself.
+- **Snow is dear:** the snowy stage needs a quarter to a half more processor time than the clear one, and 1.4 ms more on the card. They are two different stages, so not all of it is the snowfall. The flakes' own vector program takes 1.1 ms; the rest is more shapes, and with them longer tile lists.
+- **From 1x to 2x** the tile lists grow most, in both games: 2.5 to 5 ms in the snow.
+- **The wide race camera costs nothing that shows:** 1.4 % more shapes, the same speed in two rounds each of Sweden and Cyprus at 2x.
+- **Drawn by the processor** (four cores, 1x): 530 to 560 ms of processor time a picture here, 600 to 645 in WRC 3, nearly all of it drawing.
+
+**Are the speed patches active?** All of those that WRC 3 and 4 have are in `patches/order.txt`. Switched off one at a time in the snow, two rounds, and instructions counted (they repeat exactly):
+
+- `strip-blocks`: active, 2 ms a picture less on the drawing thread.
+- `vif-quick-commands`: active, but only 0.14 % fewer instructions.
+- `iop-held-blocks`: no instruction less. This game's sound driver never gets into the state it is for. `fast-fifo` and `vu0-known-flushed`: no difference either.
+- `gpu-same-palette` and `late-depth`: no difference in this scene. The second helps only with the sun in view, see 30 December.
+- `gs-native32` and the patches around it work only at 1x on Intel cards, in all these games.
+
+**Repair first:**
+
+1. **The two helper threads on Windows.** `PS2_TILE_THREAD` and `PS2_GPU_SUBMIT_THREAD` are on by default on Linux and off on Windows. Both on, four slow cores, Sweden in the snow, pictures a second in two rounds:
+
+   | | off | on |
+   | --- | --- | --- |
+   | WRC II, 2x | 62, 64 | 65, 79 |
+   | WRC II, 3x | 47, 46 | 85, 66 |
+   | WRC 3, 2x | 55, 54 | 65, 69 |
+   | WRC 3, 3x | 44, 38 | 58, 56 |
+
+   On two cores they brought nothing. Needed first: `helper-wait.patch` from Rumble Racing (without it a window on Windows could hang), then a try on real Windows with Direct3D 12.
+2. **The tile lists at 2x and more,** the part that grows with the resolution and with the snow. No remedy is known yet.
+
+**Not checked:** Windows, Direct3D 12, AMD and Intel cards, a weak card, full screen. All of these may explain the player's impression, and none of them can be seen here.
+
 ## 2027-01-01 · One choice for the picture format
 
 The wide camera is now one of three values, with the words and options of WRC: Rally Evolved. The default is 4:3, the picture as the game has it.
