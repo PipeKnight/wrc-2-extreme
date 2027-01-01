@@ -1,11 +1,37 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · A wide race camera: what it needs
+
+Read from the unpacked program in memory and tried with changed saved states. **Nothing is built yet.**
+
+**One value sets the shape of the picture.** It is at 0x2642C8 (global pointer - 0x7F28): 0.75 for 4:3, 0.5625 for 16:9, height divided by width. The option writes it at 0x17946C and 0x179470, and `game-format-wrc2.patch` already finds the address by that code. Who uses it:
+
+| Place | What for |
+| --- | --- |
+| 0x10A90C, 0x10B554 | the two functions that set a camera up; both take its horizontal scale from this value |
+| 0x10BDDC | the edges beyond which things are left out |
+| 0x18582C, 0x1DC050 and 0x108130 to 0x108BD0 | what has to stay round or keep its slant on the screen; what exactly was not looked at |
+| 0x18F8A8 to 0x18FD8C | keeps the value, sets it to 1.0 for a picture of its own, and puts it back |
+
+**Tried:** the value for 4:3, 16:9, 21:9 and 32:9 in a saved state in Cyprus, and for 4:3 and 21:9 in Monaco, 60 frames each, drawn by the processor. The car keeps its shape, more road and scenery appear at the sides, and the pictures looked at have no holes, also at 32:9. Clock, arrow, table and dial are stretched.
+So the game needs less than WRC 3 and Rally Evolved, where the camera code itself had to be recognised.
+
+**What a repair needs:**
+
+1. In `wide.hpp`, with the wide camera on: write height divided by width of the window to the address that `Format` has found. Only 0.75, 0.5625 and the value written before may be replaced. At 1.0 nothing may change, neither the value nor the shape of the window: the game is between 0x18F8A8 and 0x18FD8C then.
+2. Displays: `wide::instruments()` recognises 58 groups of drawing commands in a frame of the race, all of them displays. It misses seven small sprites at the table and the dial, whose first corner has a leftover depth. Without the condition for the depth it takes exactly these seven as well, and nothing of the scenery. One frame was looked at, in Cyprus with the camera behind the car.
+3. Menus: text and fields are recognised too and would stand in the middle in their right shape. The moving picture behind them would be stretched. Either that is accepted, or the window goes back to the shape of the game while no race is drawn; how to tell the two apart is open.
+4. A choice in the start window, in RecompLauncher and as an option of the program.
+5. Tests: `ps2formattest` with made-up memory for the value, 1.0 included; then pictures of a race with each camera, split screen, replay, the menus, rain and night, and a change of the window's size while driving.
+
+**Not known:** the speed with more scenery in the picture, and whether things appear late at the edges while driving along, as they can in Rally Evolved.
+
 ## 2027-01-01 · The setup waits as long as something moves
 
 Three steps of the setup had a limit for their whole time: 90 minutes for translating the unpacked game, an hour for the vector programs, and 10 minutes for the graphics programs. A slow computer could lose its setup, or a part of it, that way although it was still at work.
 Now only silence counts: an hour without a new log line or a new translated file, 10 minutes without a log line for the graphics card and for the first picture. The form (`Alive` and `run(quiet=)` in `tools/together.py`) is the same as in my port of the first WRC.
 `tests/test_tools.py` plays this with a made-up game and clock: more than two hours pass, pauses of 50 minutes too, and one that stands still ends an hour after its last sign. The old code fails there.
-With the real game on Linux the first picture and the translation of the unpacked game (5 minutes) went through with it, and the first 168 of 560 vector programs. **Not tried:** the rest of that step and the graphics card step with the new form.
+With the real game on Linux the first picture and the translation of the unpacked game (5 minutes) went through with it, and all 560 vector programs (27 minutes in all on a busy server, 8 compile jobs). **Not tried:** the graphics card step with the new form.
 
 ## 2027-01-01 · A start window with settings on Windows
 
