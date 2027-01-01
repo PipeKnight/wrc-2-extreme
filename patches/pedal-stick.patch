@@ -11,7 +11,7 @@ index 210a72a..3e90ff1 100644
 --- a/host/pad_test.cpp
 +++ b/host/pad_test.cpp
 @@ -640,6 +640,41 @@ void test_key_layout() {
-     check(buttons(escape) == ((1u << 3) | (1u << 12)), "Esc: Start and Triangle");
+     check(buttons(escape) == 1u << 3, "Esc: Start alone");
  }
  
 +// PS2_PAD_PEDAL_STICK=40 with the racing layout: partly pressed triggers move the right stick.

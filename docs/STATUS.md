@@ -1,5 +1,11 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · Esc no longer moves the camera
+
+A player who tried a build of these sources saw the camera change when Esc opened the pause menu. Esc pressed Start and Triangle together, and Triangle is the view button. Tried from a saved state while driving in Cyprus, drawn by the processor:
+Start alone pauses and goes on with the same view. Both together pause too, but the camera is further back then, also after the pause. Esc is now Start alone, as in my WRC 4 port; in the menus C and Backspace go back. `ps2padtest` checks the key.
+A `keys.ini` from an earlier build keeps its old Esc. Not tried: the changed build in the game with a real keyboard.
+
 ## 2027-01-01 · The final form of the disc reader
 
 `disc-beside.patch` is now the form of my engine ps2nr (dfd8b2b), which joins what my ports found. Against the form described further down:
