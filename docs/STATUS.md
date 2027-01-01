@@ -1,5 +1,12 @@
 # WRC II Extreme — status
 
+## 2027-01-02 · Towards 1.0.0
+
+- **The helper thread test on Windows passed** in the workflow (run 53198524548, 735c3d4): 300 pictures in a real window on Direct3D 12 with Microsoft's software device, helpers off and on, 165 s each. It is 100 pictures at 1x since then.
+- **The game's controller page was read to its end** (Options, Global Control, Controller functions), in pictures from the main menu: Change view is Triangle, Gear Change R1 and L1, Global Options Start, Replay Options Select. L2 is not named. The gearbox is automatic at first. Not tried: which of R1 and L1 changes up.
+- A missing folder of build tools is now named as that and not as a missing `tidied.txt` (from WRC 4).
+- The signed files can be made from a branch `release-1.0.0`, as in my other ports.
+
 ## 2027-01-01 · Helper threads on two slow cores: leave them off
 
 Sweden in the snow, two slow cores (i5-13500, E-cores), strong NVIDIA card, Linux with Vulkan, no speed limit, a quiet server. Eight rounds, off and on in turns, about 620 pictures each; middle values:
@@ -25,7 +32,7 @@ Sweden in the snow, two slow cores (i5-13500, E-cores), strong NVIDIA card, Linu
 - `helper-wait.patch`, unchanged from Rumble Racing: showing a picture can send the window a message, and the window's thread was waiting for the helper, so the game could stand still for ever. Now it answers while it waits.
 - **Why:** with both on, four slow cores gave about 72 instead of 63 pictures a second at 2x and 75 instead of 46 at 3x in Sweden's snow. Measured on Linux with Vulkan, before this patch; see the next section.
 - **Pictures:** Sweden in the snow, 2x, drawn by a software card with Vulkan: helpers off, on, and on with the hand-over made late by up to 3 ms. 8 of 8 pictures, 20 apart, are the same as from the build before. `ps2tilelisttest` passes.
-- **In the workflow on Windows** the packaged runner shows 100 pictures at 1x in a real window on Direct3D 12 (Microsoft's software device) with a message to the window before each one, helpers off and on. This has not run yet.
+- **In the workflow on Windows** the packaged runner shows 100 pictures at 1x in a real window on Direct3D 12 (Microsoft's software device) with a message to the window before each one, helpers off and on. It passed there, see the section above.
   My first version of this test was worth nothing: its made-up program never switched the picture output on, so no picture was shown and the old wait would have passed too. Found while the patch was taken over into Rally Evolved, whose test (03ed7f2) has the missing part.
   Now the program switches the output on, every picture counts, and fewer than 60 is a failure. Tried on Linux with a software card, 300 pictures at 2x: 0 handed over before, 300 now, helpers off and on. 300 at 2x took Rally Evolved's test about 220 s a round on GitHub, so it is 100 at 1x here; the limit is 600 s. Rally Evolved's test, with its engine on Windows and an NVIDIA card, stands still with the old wait and passes with the patch.
 - **Not checked:** the game itself with them on Windows, a real card there, full screen, closing the window while they work. They take about 245 MB more memory (measured later, section above).
@@ -350,8 +357,7 @@ The game's own page (Options, Global Control, Controller functions), looked at i
 | Handbrake | Circle, or R2 |
 | Steering | Left analog stick, or the directional buttons |
 
-There is one layout and no option for analog pedals. The other entries are gears, vibration, the list of supported controllers (DualShock 2, Logitech Driving Force, Speedster 2) and a gear stick for the Speedster 2. The lines below "Change view" have not
-been read. 
+There is one layout and no option for analog pedals. The other entries are gears, vibration, the list of supported controllers (DualShock 2, Logitech Driving Force, Speedster 2) and a gear stick for the Speedster 2. The lines below "Change view" stand in the section of 2 January 2027. 
 
 **The right stick is an analog pedal** (measured by my session for Kaido Racer in Cyprus, Sweden and Monaco, software renderer, 17 positions each way, distance from the middle 0 to 127): up accelerates, down brakes and reverses, left and right do nothing. Up to 32 nothing
 happens, at 40 the accelerator starts at once with 32 % and rises evenly to 100 % at 127, within one per cent the same on all three stages. The brake seems to be the same kind of pedal; that is a conclusion from how the car slows down.

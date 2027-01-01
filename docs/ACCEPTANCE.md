@@ -18,7 +18,7 @@ All items are open unless a dated entry in STATUS.md records the evidence.
 - [ ] Full speed on weak processors, measured on an idle machine
 - [ ] A real Windows PC, a real Mac, the test by hand
 
-## What is still missing for 0.1.0 (31 December 2026)
+## What is still missing (begun on 31 December 2026 for a version 0.1.0; the first public version is 1.0.0)
 
 | Point | State |
 | --- | --- |
@@ -26,7 +26,7 @@ All items are open unless a dated entry in STATUS.md records the evidence.
 | RecompLauncher, 4 features of 4 | the profile has settings, saves, logs and `"opens": "game"`, and passes the site's schema. Every setting was started without the launcher. Missing: the launcher itself and the score on the Developer Hub card, which needs a published version |
 | README | brought up to date on 31 December; download links come with the version |
 | Icon | the official European cover, cut square, in all three packages ([details](../packaging/ICON.md)) |
-| Release text | [draft](RELEASE-0.1.0.md) |
+| Release text | [1.0.0](RELEASE-1.0.0.md) |
 | Windows | the packages are built and checked by GitHub, the game has not run there: Direct3D 12, a real screen, the setup with the finished EXE from the real disc |
 | Graphics card | speed measured on one NVIDIA card with Vulkan. No whole stage on a card yet |
 | Sound | complete but loud; nobody has listened |

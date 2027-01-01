@@ -1,19 +1,50 @@
 # WRC II Extreme Recomp
 
-The beginning of an independent port of WRC II Extreme (Evolution Studios, 2002) for PlayStation 2, in Japan WRCⅡ EXTREME. The goal is a port like my
-[WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4) for Windows, Linux and macOS: it compiles the game on your computer from your own disc.
+An independent port of WRC II Extreme (Evolution Studios, 2002) for PlayStation 2, in Japan WRCⅡ EXTREME. It compiles the game on your computer from your own disc and runs it in a window on Windows, Linux and macOS, like my
+[WRC 3](https://github.com/PipeKnight/wrc-3) and [WRC 4](https://github.com/PipeKnight/wrc-4).
 
-**There is nothing to download yet.** The European disc runs on Linux from power-on through whole stages to the results, driven by my test driver: on asphalt and gravel, on snow at night and in the rain. A championship is saved on the
-memory card and goes on after a restart.
+Files are on the [Releases](https://github.com/PipeKnight/wrc-2-extreme/releases) page. **I have not played the port by hand yet;** the table below says what was tested and how.
 
-- **Setup for players:** builds the game on Linux from the disc and deletes afterwards what only it needed; the compiled game takes about 50 MB. With a made-up disc it was killed at every step: nothing kept running, and the next start went on.
-- **Packages** for Windows, Linux and macOS are built and checked by GitHub without the game.
-- **Speed:** two slow processor cores and a graphics card reached 55 pictures a second and more at 1x in the three places tried, when nothing else ran on them; the game needs 50 ([figures](docs/STATUS.md)).
-- **Not tried yet:** the game itself on Windows and macOS, a real controller or wheel, listening to the sound, a person at the controller.
+No game data is included, and none will be. You need an image of your own disc (`.iso`).
 
-[Status](docs/STATUS.md) says what was checked.
+## What works, and what nobody has tested
 
-No game data is included, and none will be.
+Everything was tested with programs that press the buttons, on Linux and without a screen.
+
+| | |
+| --- | --- |
+| Seen working | Four whole stages to the results: asphalt, gravel, snow at night, rain. Every mode started, split screen with two virtual controllers. A championship and a replay saved and loaded after a restart |
+| Setup | On Linux from the package with the real disc; the Windows EXE the same under Wine |
+| Speed | The game needs 50 pictures a second. Two slow cores (E-cores of an i5-13500) with a strong NVIDIA card and Vulkan reached 95 at 1x and 80 at 2x in falling snow, when nothing else ran ([figures](docs/STATUS.md)). **Not measured on Windows;** a player found it slow at 2x in heavy snow there |
+| On a real Windows | only GitHub's check, with a made-up program in a window on Direct3D 12 |
+| Not tested | the game on a Mac or a Steam Deck, AMD and Intel graphics cards, real controllers and wheels, sound by ear |
+| Not played | a whole rally or championship to its end, languages other than English |
+
+[Status](docs/STATUS.md) names the evidence, [acceptance](docs/ACCEPTANCE.md) what is open.
+
+## Download and play
+
+| System | File | Needed first |
+| --- | --- | --- |
+| Windows x64 | `WRC2Extreme-Windows-x64.exe`, or `WRC2Extreme-Easy-Setup-Windows-x64.zip` for RecompLauncher | nothing; the first start downloads the build tools |
+| Linux x64 | `WRC2Extreme-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15 or later, Apple Silicon | `WRC2Extreme-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+
+The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). Without one it starts, but the processor has to draw the picture, and that is usually too slow to play.
+
+Start it and choose your disc image. The first start builds the game, which took between 17 and 39 minutes on a test machine with slow cores that was busy with other work. Later starts go straight to the game. If something fails, the newest file in the folder `logs` says why.
+
+| Keys | In a race | In the menus |
+| --- | --- | --- |
+| Arrow keys or W A S D | Throttle, brake, steering | Move |
+| Space | Handbrake | |
+| Q, E | Gear down, gear up (gears are automatic at first) | |
+| C or Backspace | Change view | Back |
+| Enter | Throttle | Choose |
+| Esc or P | Pause and go on | |
+| F1 | Menu of this program: quick saves, picture, resolution, keys, quit | the same |
+
+Controllers work as on the PlayStation 2. Cross and Square are switches in this game, the right stick is a real pedal. `--controls racing-triggers` puts throttle and brake on the analog triggers, `--controls wheel` is for a wheel with pedals. `--scale 1` or `--scale low-spec` helps slow computers. `--help` lists every option.
 
 ## Discs
 
@@ -65,7 +96,7 @@ The game's own 16:9 picture is in its options under visual. This port follows th
 
 - [What has to be found again](docs/FIND-AGAIN.md) for this game, and in what order
 - [Findings of others](docs/FINDINGS.md) about this game and its sister games, with licences
-- [Acceptance](docs/ACCEPTANCE.md): everything a release needs. All of it is open
+- [Acceptance](docs/ACCEPTANCE.md): what was checked for a release and what is open
 
 Images, the boot program, generated code, saves and captures stay under `local/`, outside Git.
 
@@ -76,7 +107,7 @@ Images, the boot program, generated code, saves and captures stay under `local/`
   Stilgear and AsuraSerph to it; each names its commits. The other patches are shared with my other PS2 ports.
 - [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged: the button
   layouts of controllers that SDL itself does not know, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
-- The projects in [docs/FINDINGS.md](docs/FINDINGS.md) for what they found out. No code of theirs is in here.
+- [WRC-Recomp](https://github.com/ADHD-TISM/WRC-Recomp) (MIT), a recompilation of the first WRC, and the other projects in [docs/FINDINGS.md](docs/FINDINGS.md) for what they found out. No code of theirs is in here.
 - The player setup, the packaging, `tools/vectors.py` and most of `patches/` come from my other PS2 ports, first of all WRC 3 and [WRC: World Rally Championship](https://github.com/PipeKnight/wrc-1); the refusal of a second start comes
   from TOCA Race Driver and Battle Gear 3, the page "Display settings" from Battle Gear 3, the choice of the folder and the clean-up after the setup from The Fast and the Furious, by way of
   WRC 3, and the checks of the launcher profile and of the AppImage from Rumble Racing.
