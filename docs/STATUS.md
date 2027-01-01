@@ -1,5 +1,23 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · Helper threads on two slow cores: leave them off
+
+Sweden in the snow, two slow cores (i5-13500, E-cores), strong NVIDIA card, Linux with Vulkan, no speed limit, a quiet server. Eight rounds, off and on in turns, about 620 pictures each; middle values:
+
+| | off | on | on against off, round by round |
+| --- | --- | --- | --- |
+| 1x, pictures a second | 94.8 | 95.1 | +0.3 % (−3.2 to +4.2) |
+| 1x, slowest 2 % of the pictures | 56.8 | 57.6 | +0.3 % |
+| 1x, most memory | 503 MB | 746 MB | |
+| 2x, pictures a second | 80.2 | 79.0 | −1.5 % (−3.9 to +3.0) |
+| 2x, slowest 2 % of the pictures | 49.8 | 49.3 | −1.6 % |
+| 2x, most memory | 518 MB | 768 MB | |
+
+- **So on two cores they stay off.** They gain nothing at 1x, lose a little at 2x and take about 245 MB more. Both cores are already busy: a picture costs 20.5 ms of processor time at 1x and 24.4 ms at 2x, shared by two cores. The helpers move work, they do not save any.
+- On four cores they can gain, see the next section. Three cores were not tried.
+- The speeds here are higher than in the sections below because nothing else ran on these cores. Compare only figures of the same run.
+- **Not checked:** Windows, Direct3D 12, a weak card, processors with two cores and four threads, other stages.
+
 ## 2027-01-01 · Helper threads to switch on, and a setup log that says more
 
 **Helper threads on Windows, on trial.** Two more threads share the work of drawing. They are on by default on Linux and off on Windows. `--helper-threads on` switches both on, `off` both off; the same choice is in the Windows start window and in the launcher profile. Nothing changes for players who leave it alone.
@@ -8,7 +26,7 @@
 - **Why:** with both on, four slow cores gave about 72 instead of 63 pictures a second at 2x and 75 instead of 46 at 3x in Sweden's snow. Measured on Linux with Vulkan, before this patch; see the next section.
 - **Pictures:** Sweden in the snow, 2x, drawn by a software card with Vulkan: helpers off, on, and on with the hand-over made late by up to 3 ms. 8 of 8 pictures, 20 apart, are the same as from the build before. `ps2tilelisttest` passes.
 - **In the workflow on Windows** the packaged runner now shows 300 pictures in a real window on Direct3D 12 (Microsoft's software device) with a message to the window before each one, helpers off and on. This has not run yet.
-- **Not checked:** the game itself with them on Windows, a real card there, full screen, closing the window while they work. They take more memory; how much was not measured here.
+- **Not checked:** the game itself with them on Windows, a real card there, full screen, closing the window while they work. They take about 245 MB more memory (measured later, section above).
 
 **The setup log** now begins every line with the minutes and seconds since the start and ends with the whole time. Before "Graphics card ready" it names the processor and the graphics card. What the player and the launcher see on the screen stays as it was, apart from those two lines. Unit tests cover both.
 
