@@ -167,3 +167,4 @@ programs-later.patch
 old-compiler-last.patch
 auto-compiling.patch
 esc-pauses-only.patch
+wide-while-driving.patch

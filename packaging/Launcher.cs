@@ -170,10 +170,11 @@ class Launcher {
 
     const string Settings = "start.txt";
     static readonly StartWindow window = new StartWindow(Title, "Your WRC II Extreme disc image (Europe, SCES-50934), .iso",
-        "For 16:9 choose it in the game: Options, Visual, Aspect Ratio. The window follows that choice.\r\nEverything else is in the menu under F1 while you play, such as the keys and the look of the picture.", WrongDisc,
+        "The wide camera shows more at the sides in a race; the menus keep their shape. It needs a window or screen wider than 4:3.\r\nEverything else is in the menu under F1 while you play, such as the keys and the look of the picture.", WrongDisc,
         new StartWindow.Setting("display", "Display", "Window", "Full screen|--fullscreen"),
         new StartWindow.Setting("resolution", "Resolution", "As set in the F1 menu", "Auto: 2x, and 1x if that is too slow|--scale auto", "1x, as on the PS2: the fastest|--scale 1",
             "2x|--scale 2", "3x|--scale 3", "4x, for strong graphics cards|--scale 4", "1x with fewer threads, for weak processors|--scale low-spec"),
+        new StartWindow.Setting("wide", "Wide camera", "As set in the F1 menu", "On: races fill a wide screen|--wide on", "Off|--wide off"),
         new StartWindow.Setting("vsync", "VSync", "As set in the F1 menu", "On: no tearing|--vsync on", "Off: less delay|--vsync off"),
         new StartWindow.Setting("controls", "Controls", "Controller or keyboard", "Controller with the triggers as pedals|--controls racing-triggers", "Steering wheel and pedals|--controls wheel"),
         new StartWindow.Setting("graphics", "Graphics", "Automatic", "Direct3D 12|--api dx12", "Vulkan|--api vulkan"));
@@ -199,7 +200,7 @@ class Launcher {
             Console.WriteLine("  --where lists where the game's files are");
             Console.WriteLine("  [--data-dir DIR] [--setup-dir DIR] [--jobs N] [--cpu auto|avx2|sse4.1|sse2] [--frames N] [--no-card]");
             Console.WriteLine("  [--controls classic|racing-triggers|wheel]");
-            Console.WriteLine("  [--fullscreen] [--size WIDTHxHEIGHT] [--scale auto|1|2|3|4|low-spec] [--vsync on|off]");
+            Console.WriteLine("  [--fullscreen] [--size WIDTHxHEIGHT] [--scale auto|1|2|3|4|low-spec] [--vsync on|off] [--wide on|off]");
             Console.WriteLine("  [--api auto|dx12|vulkan|software] [--presentation standard|sdl]");
             return 0;
         }

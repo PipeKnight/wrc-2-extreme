@@ -50,6 +50,8 @@ What the start sets, such as `--vsync` or `--size`, wins over them.
 
 On Windows the start window has full screen, the resolution, VSync, the kind of controls and the graphics interface. "As set in the F1 menu" leaves a choice to the game's own menu.
 
+**Wide camera** (off at first; F1, Display settings): a race fills a window or screen that is wider than 4:3, up to 32:9, and shows more at the sides. The clock, the arrows and the dial keep their shape and stand nearer to the middle. The menus and the service area stay 4:3. The game's own 16:9 (Options, Visual) still works, but stretches the displays.
+
 ## Saving
 
 The game asks whether it may format a new memory card, and the answer NO is chosen first. Press left for YES, otherwise nothing is saved. It saves a championship after a rally, under "Save & continue", with a name of at least one letter.

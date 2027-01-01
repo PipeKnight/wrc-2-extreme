@@ -67,6 +67,16 @@
       ]
     },
     {
+      "id": "wide-camera",
+      "label": "Wide camera",
+      "in": "args",
+      "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "On: races fill a wide screen", "args": ["--wide", "on"]},
+        {"label": "Off", "args": ["--wide", "off"]}
+      ]
+    },
+    {
       "id": "controller-layout",
       "label": "Controller layout",
       "in": "args",

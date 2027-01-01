@@ -1,8 +1,30 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · The wide camera, and the speed at 2x
+
+**The wide camera is in** (`wide-while-driving.patch`), off by default. It is on the page Display settings in F1, in the Windows start window, in the RecompLauncher profile, and as `--wide on|off`. How it works is described in the patch.
+
+- **When it is wide:** while the game's byte for a stage (0x264C44) is 1 and a large scene was drawn in the last eight fields. That byte is 1 in all 15 saved states of stages and replays, in the results and after retiring. It is 0 in the seven of menus and service areas, one of them after a championship.
+- **Looked at,** drawn by the processor in a window of 1680x720, 40 to 60 frames from saved states: driving in Cyprus, the finish against the sun, the results after a rainy stage, the pause menu, the start in Sweden, a replay. All fill the window; the car and the displays keep their shape, and the glare of the sun stays at the sun. The main menu and the service area stay 4:3.
+- **The pause menu** stands in the middle, in front of the wide race. At 1x very small letters, such as the "mp/h" at the dial, lose some of their lines when they are moved together.
+- **Off, or on in a 4:3 window:** the same pictures as the build before (4 of 4 each).
+- `ps2formattest` has 57 checks now, among them the value 1.0, 16:9 chosen in the game, and a quick save made with the wide camera and loaded without it.
+
+**Not tried:** the other cameras, split screen, driving in rain and at night, a graphics card, the switch in F1 while the game runs, a change of the window's size in a race, and whether it costs speed.
+
+**2x on the graphics card** (NVIDIA RTX 4000 SFF Ada, Vulkan, slow cores of a busy server, 440 pictures each, without the speed limit; 50 a second are needed). The figures are too low by what the other programs took:
+
+| Scene | Two cores | All eight slow cores |
+| --- | --- | --- |
+| Cyprus | 43.7 (others took 18 % of the cores) | 38.2 (81 %) |
+| Monaco | 26.4 (46 %) | 32.8 (84 %) |
+| Sweden | 44.4 (27 %) | 45.7 (82 %) |
+
+With `programs-later` the first picture came after 9 seconds instead of 37 when the driver had no programs stored. Old and new build draw the same at 2x (6 of 6 pictures). Direct3D 12 was not measured.
+
 ## 2027-01-01 · A wide race camera: what it needs
 
-Read from the unpacked program in memory and tried with changed saved states. **Nothing is built yet.**
+Read from the unpacked program in memory and tried with changed saved states. It is built now, see the section above; this one is the reasoning.
 
 **One value sets the shape of the picture.** It is at 0x2642C8 (global pointer - 0x7F28): 0.75 for 4:3, 0.5625 for 16:9, height divided by width. The option writes it at 0x17946C and 0x179470, and `game-format-wrc2.patch` already finds the address by that code. Who uses it:
 
