@@ -1,5 +1,20 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · The finished Windows EXE, from an empty folder into a stage, under Wine
+
+The EXE of the package run 53113313722 (0f7d118, SHA-256 `3e14dcb5…`), Wine 9 on Linux, the real disc, drawn by the processor, files in the usual place, a Cyrillic letter in the folder of the program and in the name of the image:
+
+| Step | Result |
+| --- | --- |
+| `--where`, a wrong file, the real disc | names the folder; refuses the file and says why; the same bytes as the published image of SCES-50934 |
+| `--prepare` | 2,336 s with 4 jobs on a very busy server; 560 vector programs ready |
+| Clean-up | CMake, Ninja, the downloads and the build's own files are gone; 485 MB are left |
+| `--prepare` again | nothing to do, 5 s |
+| `--direct`, 5,400 pictures with a virtual controller | films, language, menu, loading, 28 seconds of a stage in Cyprus; 0 vector programs compiled, 0 code translated, 0 start addresses missed |
+
+Not shown by this: PowerShell and `curl.exe`, which Wine does not have. The four tools and three libraries were put in place beforehand, with the checksums that the package asks for; GitHub's Windows fetches them with the same EXE in every package run.
+Also not: a graphics card, Direct3D 12, sound, the window that asks for the folder, a real Windows PC.
+
 ## 2027-01-01 · What is still compiled while playing, and a slow disk
 
 **Nothing is compiled while playing** in what was tried. The setup ran from the real disc as a player runs it, and the game then used only the folder that it left. It found 560 vector programs in the unpacked game and prepared them all. Counted afterwards:
