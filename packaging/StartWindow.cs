@@ -69,6 +69,23 @@ class StartWindow {
         }
     }
 
+    // For tests: with START_WINDOW_CHECK=100 the window names every text that does not fit into its place, with 50 into half of it.
+    static void Check(Form form) {
+        int percent;
+        if (!int.TryParse(Environment.GetEnvironmentVariable("START_WINDOW_CHECK"), out percent)) return;
+        foreach (Control part in form.Controls) {
+            int width = part.Width * percent / 100;
+            var box = part as ComboBox;
+            if (box != null) {
+                foreach (object entry in box.Items)
+                    if (TextRenderer.MeasureText(entry.ToString(), box.Font).Width > width - SystemInformation.VerticalScrollBarWidth - 6) Console.WriteLine("does not fit: " + entry);
+            } else if (!(part is TextBox) && part.Text.Length > 0) {
+                Size need = part.GetPreferredSize(new Size(part is Label ? width : 0, 0));
+                if (need.Width > width || (part is Label && need.Height > part.Height)) Console.WriteLine("does not fit: " + part.Text);
+            }
+        }
+    }
+
     // Returns false if the player closes the window. Only an image that fits lets the game start.
     public bool Show(ref string image) {
         string chosen = image;
@@ -99,10 +116,13 @@ class StartWindow {
                 top += 31;
             }
             var hint = new Label {Left = 14, Top = top + 6, Width = 532, Height = 50, UseMnemonic = false, Text = note};
+            form.Controls.Add(hint);
+            hint.Height = Math.Max(34, hint.GetPreferredSize(new Size(hint.Width, 0)).Height + 2);  // as high as its text needs
+            top += hint.Height - 50;
             var always = new CheckBox {Left = 14, Top = top + 62, Width = 330, Height = 24, Text = "Show this window at every start", Checked = Always};
             var start = new Button {Left = 346, Top = top + 60, Width = 108, Height = 27, Text = "Start the game"};
             var quit = new Button {Left = 462, Top = top + 60, Width = 84, Height = 27, Text = "Quit", DialogResult = DialogResult.Cancel};
-            form.Controls.AddRange(new Control[] {hint, always, start, quit});
+            form.Controls.AddRange(new Control[] {always, start, quit});
             form.ClientSize = new Size(560, top + 100);
             path.TextChanged += (s, e) => state.Text = "";
             browse.Click += (s, e) => {
@@ -119,9 +139,10 @@ class StartWindow {
                 chosen = Path.GetFullPath(picked);
                 form.DialogResult = DialogResult.OK;
             };
+            state.TextChanged += (s, e) => Check(form);
             form.AcceptButton = start;
             form.CancelButton = quit;
-            form.Shown += (s, e) => { if (path.Text.Length == 0) browse.Focus(); else start.Focus(); };
+            form.Shown += (s, e) => { Check(form); if (path.Text.Length == 0) browse.Focus(); else start.Focus(); };
             if (form.ShowDialog() != DialogResult.OK) return false;
             for (int i = 0; i < boxes.Count; ++i) settings[i].Chosen = boxes[i].SelectedIndex;
             Always = always.Checked;

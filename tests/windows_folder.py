@@ -278,7 +278,7 @@ def first(temp, other, report, disc, note, usual, built):
 
     def pick(box, entry):
         user.SendMessageTimeoutW(box, 0x14E, entry, None, 2, 5000, None)  # CB_SETCURSEL
-    run = Program(program, report)
+    run = Program(program, report, START_WINDOW_CHECK="100")
     window, field, boxes, buttons, said = run.controls()
     check("the start window knows the disc image", text(field) == str(disc), text(field))
     check("it has the six settings and explains the wide race camera", len(boxes) == 6 and all(name in said() for name in ("Display", "Resolution", "Picture format", "VSync", "Controls", "Graphics", "more of the road at the sides")), (len(boxes), said()))
@@ -297,6 +297,7 @@ def first(temp, other, report, disc, note, usual, built):
     run.press(buttons["Start the game"])
     chosen = "|--fullscreen|--scale|2|--vsync|off|--controls|racing-triggers|--api|vulkan"
     code, data, _, _, options, out = run.end(False)
+    check("every text of the start window fits into its place, messages included", "does not fit" not in out, out)
     check("the chosen settings reach the game", code == 0 and options.endswith(f"--disc|{disc}{chosen}|--wide-camera|--remember-picture"), (code, options, out))
     (beside / "keys.ini").write_text("# picture_format = 16:9\nlook = sharp\npicture_format = wide\n")  # as the game keeps it
     check("the program says how the window comes back", "hold Ctrl" in out and "--settings" in out, out)
@@ -311,10 +312,12 @@ def first(temp, other, report, disc, note, usual, built):
     code, data, _, _, options, out = run.end(False)
     check("back to 4:3 is handed on as well", code == 0 and options.endswith(f"--disc|{disc}{chosen}|--original-aspect|--remember-picture"), (code, options, out))
     (beside / "keys.ini").write_text("picture_format = 16:9\n")  # chosen in F1 since then
-    run = Program(program, report, "--settings")
+    run = Program(program, report, "--settings", START_WINDOW_CHECK="45")
     window, field, boxes, buttons, said = run.controls()
     check("the window shows what was chosen in F1", text(boxes[2]) == "16:9, stretched", text(boxes[2]))
     run.press(buttons["Quit"])
+    run.process.wait(60)
+    check("the test notices a text that is too long", "does not fit: The wide race camera" in run.out.read_text(errors="replace"), run.out.read_text(errors="replace"))
     before = (beside / "start.txt").read_bytes()
     check("closed without a start, nothing changes", run.process.wait(60) == 0 and (beside / "start.txt").read_bytes() == before)
     (beside / "start.txt").write_text("window = on\nresolution = --scale 64\nnothing known\nsounds = loud\n")

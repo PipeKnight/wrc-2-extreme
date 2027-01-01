@@ -17,7 +17,9 @@ The wide camera is now one of three values, with the words and options of WRC: R
 - In the first picture after the switch to wide, the displays are there twice: the game blends it with the picture before. In the next one looked at they are there once.
 - `ps2formattest` has 60 checks; the settings of the page are in `ps2displaysettingstest`.
 
-**Not checked:** the start window with the new list. It is compiled and tested only on Windows, in the workflow. Full screen, Windows and a graphics card were not tried with any of the three values.
+**The start window** is right in the workflow's picture on Windows (run 53173302681), except that the last words of its hint were cut off. The hint now gets the height that its text needs. With `START_WINDOW_CHECK=100` the window names every text that does not fit, and the Windows test fails on one; it also checks that a text that is too long is noticed.
+
+**Not checked:** the window with that change. It is compiled and tested only on Windows, in the workflow. Full screen, Windows and a graphics card were not tried with any of the three values.
 
 ## 2027-01-01 · The wide camera, and the speed at 2x
 
