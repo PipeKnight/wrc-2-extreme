@@ -97,6 +97,7 @@ def main():
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2frameplacetest", "ps2latesuntest", *tests], check=True)
         for test in tests:
             subprocess.run([work / ("build/" + test + desktop.EXE)], cwd=work, check=True, timeout=900)  # ps2vucleanuptest tries every number
+        subprocess.run([work / ("build/ps2discbesidetest" + desktop.EXE), "late"], cwd=work, check=True, timeout=900)  # once more, as on a busy computer
         # Can a frame's data be written where the graphics chip fetches it? The software adapters of the build machines count.
         api = {"win32": "dx12", "darwin": "metal"}.get(sys.platform, "vulkan")
         tried = subprocess.run([work / ("build/ps2frameplacetest" + desktop.EXE), api], cwd=work, timeout=600, stdin=subprocess.DEVNULL, capture_output=True, text=True,

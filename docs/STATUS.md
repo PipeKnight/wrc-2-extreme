@@ -1,5 +1,15 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · The final form of the disc reader
+
+`disc-beside.patch` is now the form of my engine ps2nr (dfd8b2b), which joins what my ports found. Against the form described further down:
+
+- It reads ahead only as far as a row of reads is long already, 4 MB at most, instead of 4 MB at once. While loading a stage my old form fetched 72 MB in 1,167 reads for the 13 MB that the game asks for. The list of these requests replayed through the new one gives 24 MB in 375 reads; measured in ps2nr, not in this game.
+- Only the missing part of a request is read, files and the disc stream are fetched ahead too, and the thread stops before the program clears its data. Without the last one its test crashed on Windows at the end.
+- `ps2discbesidetest` now also checks the emulated disc drive tick by tick. The package check runs it twice, the second time as on a busy computer.
+
+**Not tried yet in this port:** a run with the real disc. It has to show the same pictures, sound and saved state as before. The tables below are from the old form.
+
 ## 2027-01-01 · The finished Windows EXE, from an empty folder into a stage, under Wine
 
 The EXE of the package run 53113313722 (0f7d118, SHA-256 `3e14dcb5…`), Wine 9 on Linux, the real disc, drawn by the processor, files in the usual place, a Cyrillic letter in the folder of the program and in the name of the image:
