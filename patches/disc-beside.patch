@@ -360,10 +360,10 @@ index 6dfb24b..a22faa7 100644
          case 0x0E: set_ee32(ret, 2); return true;
 diff --git a/tests/disc_beside.cpp b/tests/disc_beside.cpp
 new file mode 100644
-index 0000000..dd54bb2
+index 0000000..381f9cd
 --- /dev/null
 +++ b/tests/disc_beside.cpp
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,149 @@
 +// The disc image read beside the game (runtime/src/disc_beside.hpp), with a made-up slow disk. No window, no game data.
 +#include "disc_beside.hpp"
 +
@@ -381,6 +381,12 @@ index 0000000..dd54bb2
 +}
 +double ms(Clock::time_point from) { return std::chrono::duration<double, std::milli>(Clock::now() - from).count(); }
 +void sleep(int time) { std::this_thread::sleep_for(std::chrono::milliseconds(time)); }
++// The made-up disk. Windows wakes a sleeping thread only at its next tick, often 15.6 ms: a read of 1 ms would take as long as a picture of the film, and no
++// reader could get ahead. So short reads are waited out awake.
++void disk(int time) {
++    if (time >= 20) return sleep(time);
++    for (const auto from = Clock::now(); ms(from) < time;) std::this_thread::yield();
++}
 +std::uint8_t byte_at(std::uint64_t offset) { return static_cast<std::uint8_t>(offset * 31 + (offset >> 11)); }
 +}
 +
@@ -394,7 +400,7 @@ index 0000000..dd54bb2
 +        if (now > most) most = now;
 +        ++reads;
 +        if (offset + size > kEnd) past_the_end = true;
-+        sleep(delay);
++        disk(delay);
 +        const std::size_t got = broken ? size / 2 : size;
 +        for (std::size_t i = 0; i < got; ++i) static_cast<std::uint8_t *>(out)[i] = byte_at(offset + i);
 +        --at_once;
@@ -433,11 +439,17 @@ index 0000000..dd54bb2
 +    delay = 1;
 +    std::uint64_t at = 1 << 24;
 +    bool film = true;
++    const int film_from = reads;
 +    for (int i = 0; i < 20; ++i, at += kSize) disc.announce(at, kSize), film = film && get(at), sleep(10);
-+    delay = 400;
 +    sleep(20);
++    from = Clock::now();
++    sleep(1);
++    const double tick = ms(from);
++    const int lead = reads;
++    delay = 400;
 +    double longest = 0;
 +    for (int i = 0; i < 12; ++i, at += kSize) disc.announce(at, kSize), film = film && get(at), longest = std::max(longest, took), sleep(10);
++    std::printf("       a sleep of 1 ms takes %.1f ms here; the disk fell asleep after %d reads, the longest wait of the film was %.1f ms\n", tick, lead - film_from, longest);
 +    check(film && longest < 100, "a film goes on while the disk sleeps");
 +    delay = 1;
 +    for (int i = 0; i < 40; ++i, at += kSize) disc.announce(at, kSize), film = film && get(at);
@@ -496,7 +508,7 @@ index 0000000..dd54bb2
 +            right = right && file.read(i * 2048, sector, 2048) == 2048 && sector[0] == byte_at(i * 2048) && sector[2047] == byte_at(i * 2048 + 2047);
 +        }
 +        std::printf("       %.1f ms for 3000 requests, %d reads of the image\n", asking, count.load());
-+        check(right && count < 1500, "single sectors in a row are fetched in larger pieces");
++        check(right && asking < 1500, "single sectors in a row cost the game no time");  // 14 s when each was a request of its own; how many reads it takes depends on the load
 +    }
 +    check(most == 1, "the image is read by one thread at a time");
 +    return failed ? EXIT_FAILURE : EXIT_SUCCESS;
