@@ -1,8 +1,27 @@
 # WRC II Extreme — status
 
+## 2027-01-01 · One choice for the picture format
+
+The wide camera is now one of three values, with the words and options of WRC: Rally Evolved. The default is 4:3, the picture as the game has it.
+
+| Value | Option | `keys.ini` |
+| --- | --- | --- |
+| 4:3 | `--original-aspect` | `picture_format = 4:3` |
+| 16:9, stretched | `--widescreen` | `picture_format = 16:9` |
+| Wide race camera: more road, nothing stretched | `--wide-camera` | `picture_format = wide` |
+
+- **F1** (Display settings) keeps the choice in `keys.ini`. The Windows start window shows what is in there, and a change made in it is handed on with `--remember-picture`, so both always agree. An option without that word counts for one run and locks the line in F1.
+- **The launcher profile** gives no option for 4:3, as in Rally Evolved. The choice in F1 counts then.
+- 16:9 chosen in the game's own options still works with 4:3: the window follows it.
+- **Tried in a window** with real keys, drawn by the processor through Vulkan: switched in F1 from 4:3 to 16:9 to wide, in a race (1680x720, then made 1300x700) and in the main menu. A window of the program's own size grows from 960x720 to 1280x720. The race fills the window at both sizes; the menu is stretched only at 16:9 and has black sides with the wide camera. The choice is in `keys.ini` afterwards, and another start takes it from there.
+- In the first picture after the switch to wide, the displays are there twice: the game blends it with the picture before. In the next one looked at they are there once.
+- `ps2formattest` has 60 checks; the settings of the page are in `ps2displaysettingstest`.
+
+**Not checked:** the start window with the new list. It is compiled and tested only on Windows, in the workflow. Full screen, Windows and a graphics card were not tried with any of the three values.
+
 ## 2027-01-01 · The wide camera, and the speed at 2x
 
-**The wide camera is in** (`wide-while-driving.patch`), off by default. It is on the page Display settings in F1, in the Windows start window, in the RecompLauncher profile, and as `--wide on|off`. How it works is described in the patch.
+**The wide camera is in** (`wide-while-driving.patch`), off by default. Where it is chosen: see the section above. How it works is described in the patch.
 
 - **When it is wide:** while the game's byte for a stage (0x264C44) is 1 and a large scene was drawn in the last eight fields. That byte is 1 in all 15 saved states of stages and replays, in the results and after retiring. It is 0 in the seven of menus and service areas, one of them after a championship.
 - **Looked at,** drawn by the processor in a window of 1680x720, 40 to 60 frames from saved states: driving in Cyprus, the finish against the sun, the results after a rainy stage, the pause menu, the start in Sweden, a replay. All fill the window; the car and the displays keep their shape, and the glare of the sun stays at the sun. The main menu and the service area stay 4:3.
@@ -10,7 +29,7 @@
 - **Off, or on in a 4:3 window:** the same pictures as the build before (4 of 4 each).
 - `ps2formattest` has 57 checks now, among them the value 1.0, 16:9 chosen in the game, and a quick save made with the wide camera and loaded without it.
 
-**Not tried:** the other cameras, split screen, driving in rain and at night, a graphics card, the switch in F1 while the game runs, a change of the window's size in a race, and whether it costs speed.
+**Not tried:** the other cameras, split screen, driving in rain and at night, a graphics card, and whether it costs speed.
 
 **2x on the graphics card** (NVIDIA RTX 4000 SFF Ada, Vulkan, slow cores of a busy server, 440 pictures each, without the speed limit; 50 a second are needed). The figures are too low by what the other programs took:
 

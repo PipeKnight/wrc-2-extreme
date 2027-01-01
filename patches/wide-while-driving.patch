@@ -1,4 +1,4 @@
-A wide camera for races, off by default; the menus keep their shape
+The picture format: 4:3, 16:9 stretched, or a wide race camera; the menus keep their shape
 
 The whole game takes the shape of its picture from one value, which its own option sets to 3/4 or 9/16: the camera, what is left out at the edges and
 things that stay round. With the wide camera on, the window's shape is written there while a race is drawn. The displays are moved together again so that
@@ -7,87 +7,96 @@ they keep their shape. The flares around the sun are left where they are, and so
 A race is being drawn when the game's own byte for a stage is 1 and more than a menu or a loading screen was drawn in the last eight fields. Both addresses
 are found by the code that uses them. The value says what the player chose in the game, so it can be put back, also from a quick save.
 
-Choice: "Wide camera" on the page Display settings in F1, kept in keys.ini as wide_camera; PS2_WIDE_CAMERA=1 or 0 wins and locks the line.
+Choice: "Picture format" on the page Display settings in F1, kept in keys.ini as picture_format = 4:3, 16:9 or wide. PS2_PICTURE_FORMAT with the same words
+wins and locks the line, as do PS2_WIDE_CAMERA=1 and --widescreen; with PS2_PICTURE_FORMAT_KEEP=1 it is kept as if it were chosen in F1.
 The value 1.0, which the game sets for a moment for a picture of its own, no longer counts as 4:3 for the shape of the window either.
 
 By PipeKnight, on top of my wide race camera of WRC: Rally Evolved. Games where that one finds its camera code are treated as before, except that leftover
 depths no longer matter for the displays. Tests without the game: ps2formattest, ps2displaysettingstest. No game code is in this patch.
 
 diff --git a/host/display_settings.hpp b/host/display_settings.hpp
-index 4098284..50e2868 100644
+index 4098284..11d890d 100644
 --- a/host/display_settings.hpp
 +++ b/host/display_settings.hpp
-@@ -54,7 +54,7 @@ inline Size next(const std::vector<Size> &list, Size now, int step) {
+@@ -51,10 +51,20 @@ inline Size next(const std::vector<Size> &list, Size now, int step) {
+     return list.back();
+ }
+ 
++// The shape of the picture: as the game has it, the whole picture at 16:9, or the wide camera in races. The words of keys.ini and of the menu.
++enum Format { kOriginal, kStretched, kWideCamera, kFormats };
++inline constexpr const char *kFormatWords[kFormats] = {"4:3", "16:9", "wide"}, *kFormatNames[kFormats] = {"4:3", "16:9, stretched", "Wide race camera"};
++inline bool parse_format(const std::string &word, int &out) {
++    for (int i = 0; i < kFormats; ++i)
++        if (word == kFormatWords[i]) return out = i, true;
++    return false;
++}
++
  // What keys.ini says. The start values are the program's own choice.
  struct Values {
      int vsync = -1;           // 1 on, 0 off, -1 no line
--    bool less_lag = false, show_speed = false;
-+    bool less_lag = false, show_speed = false, wide_camera = false;
+     bool less_lag = false, show_speed = false;
++    int format = kOriginal;
      Size window;              // 0x0: no line
  };
  
-@@ -66,15 +66,16 @@ inline bool read(const std::string &name, const std::string &value, Values &v, s
+@@ -66,6 +76,10 @@ inline bool read(const std::string &name, const std::string &value, Values &v, s
          else if (!parse(value, v.window)) problem = "window_size is a size such as 1280x960, ignored";
          return true;
      }
--    if (name != "vsync" && name != "lesslag" && name != "showspeed") return false;
-+    if (name != "vsync" && name != "lesslag" && name != "showspeed" && name != "widecamera") return false;
++    if (name == "pictureformat") {
++        if (!parse_format(value, v.format)) problem = "picture_format is 4:3, 16:9 or wide, ignored";
++        return true;
++    }
+     if (name != "vsync" && name != "lesslag" && name != "showspeed") return false;
      if (name == "vsync" && value == "auto") {
          v.vsync = -1;
-         return true;
-     }
-     const bool on = value == "on" || value == "1", off = value == "off" || value == "0";
--    if (!on && !off) problem = (name == "vsync" ? "vsync" : name == "lesslag" ? "less_lag" : "show_speed") + std::string(" is on or off, ignored");
-+    if (!on && !off) problem = (name == "vsync" ? "vsync" : name == "lesslag" ? "less_lag" : name == "widecamera" ? "wide_camera" : "show_speed") + std::string(" is on or off, ignored");
-     else if (name == "vsync") v.vsync = on;
-     else if (name == "lesslag") v.less_lag = on;
-+    else if (name == "widecamera") v.wide_camera = on;
-     else v.show_speed = on;
-     return true;
- }
-@@ -102,9 +103,9 @@ inline int picture_queue(bool less_lag) { return less_lag ? kShortQueue : kUsual
- // The lines of the "Display settings" page and the help below them, each at most kPageChars letters
+@@ -103,8 +117,9 @@ inline int picture_queue(bool less_lag) { return less_lag ? kShortQueue : kUsual
  enum class State { live, locked, unavailable };  // locked: set from outside for this run
  struct Shown {
--    bool vsync = true, less_lag = false, show_speed = false;
-+    bool vsync = true, less_lag = false, show_speed = false, wide_camera = false;
+     bool vsync = true, less_lag = false, show_speed = false;
++    int format = kOriginal;
      Size window;
 -    State vsync_state = State::live, lag_state = State::live, window_state = State::live;
-+    State vsync_state = State::live, lag_state = State::live, window_state = State::live, wide_state = State::live;
++    State vsync_state = State::live, lag_state = State::live, window_state = State::live, format_state = State::live;
  };
  constexpr int kPageChars = 48;
  
-@@ -120,11 +121,14 @@ inline std::string lag_line(const Shown &s) { return line("Less input lag", word
+@@ -120,11 +135,17 @@ inline std::string lag_line(const Shown &s) { return line("Less input lag", word
  inline std::string speed_line(const Shown &s) { return line("Show speed", word(s.show_speed), State::live); }
  inline std::string window_line(const Shown &s) { return line("Window size", text(s.window), s.window_state); }
  
-+inline std::string wide_line(const Shown &s) { return line("Wide camera", word(s.wide_camera), s.wide_state); }
++inline std::string format_line(const Shown &s) { return line("Picture format", kFormatNames[s.format], s.format_state); }
 +
  inline const char *help(State state, const char *live, const char *unavailable = "") {
      return state == State::live ? live : state == State::locked ? "Set at the start, outside this menu." : unavailable;
  }
  inline const char *vsync_help(const Shown &s) { return help(s.vsync_state, "Off: less delay, but the picture may tear.", "This system offers nothing else."); }
  inline const char *lag_help(const Shown &s) { return help(s.lag_state, "Less input lag; can cost speed on slow PCs."); }
-+inline const char *wide_help(const Shown &s) { return help(s.wide_state, "Races fill a wide window. The menus stay 4:3."); }
++inline const char *format_help(const Shown &s) {
++    static constexpr const char *live[kFormats] = {"As the game has it, also with its own 16:9.", "The whole picture is pulled to 16:9.", "More road in races, nothing stretched."};
++    return help(s.format_state, live[s.format]);
++}
  inline const char *speed_help() { return "Pictures a second in the corner: now / full."; }
  inline const char *window_help(const Shown &s) { return help(s.window_state, "It changes at once.", "Only when the game does not fill the screen."); }
  
 diff --git a/host/keymap.cpp b/host/keymap.cpp
-index 35dbf1c..be46f24 100644
+index 35dbf1c..2f109c1 100644
 --- a/host/keymap.cpp
 +++ b/host/keymap.cpp
-@@ -476,6 +476,9 @@ std::string default_file_text() {
+@@ -476,6 +476,11 @@ std::string default_file_text() {
          "\n# The size of the window when the game does not fill the screen. The quick menu (F1) writes it here. PS2_WINDOW_SIZE, when it is\n"
          "# set, wins over this line.\n"
          "# window_size = 1280x960\n"
-+        "\n# The wide camera: on lets a race fill a window or screen wider than 4:3 and shows more at the sides. The menus keep their shape. The\n"
-+        "# quick menu (F1) writes it here. PS2_WIDE_CAMERA (1 or 0), when it is set, wins over this line.\n"
-+        "# wide_camera = on\n"
++        "\n# The picture format. The quick menu (F1) writes it here. PS2_PICTURE_FORMAT, when it is set, wins over this line.\n"
++        "#   4:3    as the game has it (with 16:9 chosen in the game's own options: 16:9)\n"
++        "#   16:9   the whole picture is pulled to 16:9\n"
++        "#   wide   the wide race camera: a race fills a wide window and shows more of the road, nothing is stretched, the menus stay 4:3\n"
++        "# picture_format = wide\n"
          "\n# The pictures a second in the corner of the picture: on or off. The quick menu (F1) writes it here.\n"
          "# show_speed = on\n"
          "\n# Text, icons and menus drawn at the console's own size, when the inner resolution is above 1: soft (plain bilinear, as\n"
 diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
-index c0a8428..877746e 100644
+index c0a8428..1472878 100644
 --- a/host/quickmenu.cpp
 +++ b/host/quickmenu.cpp
 @@ -180,8 +180,8 @@ void Menu::fit() {
@@ -96,7 +105,7 @@ index c0a8428..877746e 100644
  // --- the page "Display settings": one line per setting, "Back", and below them what the highlighted one does ---
 -constexpr Command kDisplayRows[] = {Command::fullscreen, Command::window_size, Command::vsync, Command::less_lag, Command::show_speed};
 -constexpr int kDisplayRowCount = 5;
-+constexpr Command kDisplayRows[] = {Command::fullscreen, Command::window_size, Command::wide_camera, Command::vsync, Command::less_lag, Command::show_speed};
++constexpr Command kDisplayRows[] = {Command::fullscreen, Command::window_size, Command::picture_format, Command::vsync, Command::less_lag, Command::show_speed};
 +constexpr int kDisplayRowCount = 6;
  
  bool Menu::back() {
@@ -106,15 +115,15 @@ index c0a8428..877746e 100644
  void Menu::draw_display(int window_width, int window_height, const Values &values, Picture &out) {
      const display_settings::Shown &d = values.display;
 -    const std::string rows[kDisplayRowCount + 1] = {std::string("Full screen:  < ") + (values.fullscreen ? "on" : "off") + " >", display_settings::window_line(d), display_settings::vsync_line(d),
-+    const std::string rows[kDisplayRowCount + 1] = {std::string("Full screen:  < ") + (values.fullscreen ? "on" : "off") + " >", display_settings::window_line(d), display_settings::wide_line(d), display_settings::vsync_line(d),
++    const std::string rows[kDisplayRowCount + 1] = {std::string("Full screen:  < ") + (values.fullscreen ? "on" : "off") + " >", display_settings::window_line(d), display_settings::format_line(d), display_settings::vsync_line(d),
                                                      display_settings::lag_line(d), display_settings::speed_line(d), "Back"};
 -    const char *const helps[kDisplayRowCount + 1] = {"The key F11 does the same.", display_settings::window_help(d), display_settings::vsync_help(d), display_settings::lag_help(d),
-+    const char *const helps[kDisplayRowCount + 1] = {"The key F11 does the same.", display_settings::window_help(d), display_settings::wide_help(d), display_settings::vsync_help(d), display_settings::lag_help(d),
++    const char *const helps[kDisplayRowCount + 1] = {"The key F11 does the same.", display_settings::window_help(d), display_settings::format_help(d), display_settings::vsync_help(d), display_settings::lag_help(d),
                                                       display_settings::speed_help(), ""};
      const int pad = 8, bar_pad = 5, bar_h = 14, count = kDisplayRowCount + 1;
      const int units_w = 2 * pad + 2 * bar_pad + display_settings::kPageChars * 6, units_h = pad + 14 + 6 + count * bar_h + 5 + 6 + 11 + 8 + pad;
 diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
-index 5e057d0..ab4aaed 100644
+index 5e057d0..4e049c4 100644
 --- a/host/quickmenu.hpp
 +++ b/host/quickmenu.hpp
 @@ -16,7 +16,7 @@ namespace quickmenu {
@@ -122,72 +131,85 @@ index 5e057d0..ab4aaed 100644
  enum class Command {
      none, resume, save, load, look, scale, sharp_2d, reset_picture, fullscreen, headroom, keys, quit,
 -    display_page, window_size, vsync, less_lag, show_speed,  // the page Display settings (display_settings.hpp)
-+    display_page, window_size, vsync, less_lag, show_speed, wide_camera,  // the page Display settings (display_settings.hpp)
++    display_page, window_size, vsync, less_lag, show_speed, picture_format,  // the page Display settings (display_settings.hpp)
      change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
      key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
      pad_swap, pad_defaults,
 diff --git a/host/window.cpp b/host/window.cpp
-index 00cae67..4d47ef3 100644
+index 00cae67..ce7c9a4 100644
 --- a/host/window.cpp
 +++ b/host/window.cpp
-@@ -205,7 +205,7 @@ bool g_prepare_rest = false;  // build the graphics programs of the other resolu
+@@ -205,7 +205,12 @@ bool g_prepare_rest = false;  // build the graphics programs of the other resolu
  bool g_note_wanted = false;  // a save or load was asked by the menu: the next message about it is shown over the picture
  std::string g_note_text;  // not empty while the note is up
  std::string g_speed_text;  // the pictures a second of the last second (Show speed)
 -bool g_vsync_locked = false, g_lag_locked = false, g_size_locked = false;  // set from outside: PS2_PRESENT_MODE, PS2_PICTURE_QUEUE, PS2_WINDOW_SIZE
-+bool g_vsync_locked = false, g_lag_locked = false, g_size_locked = false, g_wide_locked = false;  // set from outside: PS2_PRESENT_MODE, PS2_PICTURE_QUEUE, PS2_WINDOW_SIZE, PS2_WIDE_CAMERA
++bool g_vsync_locked = false, g_lag_locked = false, g_size_locked = false, g_format_locked = false;  // set from outside: PS2_PRESENT_MODE, PS2_PICTURE_QUEUE, PS2_WINDOW_SIZE, PS2_PICTURE_FORMAT
++
++void use_picture_format(int format) {
++    ps2::wide::wanted = format == display_settings::kWideCamera;
++    ps2::wide::stretched = format == display_settings::kStretched;
++}
  int g_menu_retries = 0;  // the first picture of a new swap chain can fail: ask again
  bool set_vsync(bool on);
  Uint32 g_note_until = 0;
-@@ -697,6 +697,7 @@ void load_keys() {
+@@ -697,6 +702,7 @@ void load_keys() {
      g_keys.look = g_look;
      if ((g_gpu_present || g_renderer) && !g_vsync_locked && g_keys.display.vsync >= 0) set_vsync(g_keys.display.vsync == 1);  // the file was changed while the game runs
      if (!g_lag_locked) ps2::set_picture_queue(display_settings::picture_queue(g_keys.display.less_lag));
-+    if (!g_wide_locked) ps2::wide::wanted = g_keys.display.wide_camera;
++    if (!g_format_locked) use_picture_format(g_keys.display.format);
      ps2::set_video_options(static_cast<std::uint32_t>(g_look));
      remember_keys_time();
      std::fprintf(stderr, "[keys] %s: %s%zu problem%s; mouse stick %s\n", g_keys_path.c_str(), have ? "read, " : "defaults, ", problems.size(),
-@@ -1145,6 +1146,8 @@ display_settings::Shown display_shown() {
+@@ -1140,11 +1146,19 @@ void save_display(const char *key, const char *name, const std::string &value) {
+     std::fprintf(stderr, "[menu] %s = %s\n", name, value.c_str());
+ }
+ 
++void keep_picture_format(int format) {
++    g_keys.display.format = format;
++    use_picture_format(format);
++    save_display("pictureformat", "picture_format", display_settings::kFormatWords[format]);
++}
++
+ display_settings::Shown display_shown() {
+     display_settings::Shown s;
      s.vsync = vsync_now();
      s.vsync_state = display_settings::vsync_state(g_vsync_locked, s.vsync, vsync_off_offered());
      s.show_speed = g_keys.display.show_speed;
-+    s.wide_camera = ps2::wide::enabled();
-+    s.wide_state = g_wide_locked ? display_settings::State::locked : display_settings::State::live;
++    s.format = ps2::wide::enabled() ? display_settings::kWideCamera : ps2::wide::stretched ? display_settings::kStretched : display_settings::kOriginal;
++    s.format_state = g_format_locked ? display_settings::State::locked : display_settings::State::live;
      s.less_lag = ps2::picture_queue() < display_settings::kUsualQueue;
      s.lag_state = g_lag_locked ? display_settings::State::locked : display_settings::State::live;
      SDL_GetWindowSize(g_window, &s.window.w, &s.window.h);
-@@ -1164,7 +1167,7 @@ void step_window_size(int step) {
+@@ -1164,7 +1178,7 @@ void step_window_size(int step) {
      SDL_GetWindowSize(g_window, &now.w, &now.h);
      SDL_GetWindowPosition(g_window, &x, &y);
      const display_settings::Size room{screen.w - left - right, screen.h - top - bottom};
 -    const auto size = display_settings::next(display_settings::offered(room, ps2::g_options.widescreen), now, step);
-+    const auto size = display_settings::next(display_settings::offered(room, ps2::g_options.widescreen || ps2::wide::enabled()), now, step);
++    const auto size = display_settings::next(display_settings::offered(room, ps2::wide::wide_window(ps2::g_options.widescreen)), now, step);
      SDL_SetWindowSize(g_window, size.w, size.h);
      const auto inside = [](int at, int low, int high) { return std::max(low, std::min(at, high)); };
      SDL_SetWindowPosition(g_window, inside(x + (now.w - size.w) / 2, screen.x + left, screen.x + screen.w - right - size.w),
-@@ -1512,6 +1515,12 @@ void menu_command(quickmenu::Command c, int step) {
+@@ -1512,6 +1526,9 @@ void menu_command(quickmenu::Command c, int step) {
          save_display("lesslag", "less_lag", display_settings::word(g_keys.display.less_lag));
          break;
      case Command::window_size: step_window_size(step); break;
-+    case Command::wide_camera:
-+        if (g_wide_locked) break;
-+        g_keys.display.wide_camera = !g_keys.display.wide_camera;
-+        ps2::wide::wanted = g_keys.display.wide_camera;
-+        save_display("widecamera", "wide_camera", display_settings::word(g_keys.display.wide_camera));
++    case Command::picture_format:
++        if (!g_format_locked) keep_picture_format((g_keys.display.format + (step < 0 ? display_settings::kFormats - 1 : 1)) % display_settings::kFormats);
 +        break;
      case Command::show_speed:
          g_keys.display.show_speed = !g_keys.display.show_speed;
          save_display("showspeed", "show_speed", display_settings::word(g_keys.display.show_speed));
-@@ -1748,7 +1757,7 @@ int g_own_width = 0, g_own_height = 0;  // the size this program gave the window
+@@ -1748,7 +1765,7 @@ int g_own_width = 0, g_own_height = 0;  // the size this program gave the window
  
  void follow_shape() {
      static bool was = false;
 -    const bool wide = !ps2::wide::enabled() && ps2::wide::game_wide.load(std::memory_order_relaxed);
-+    const bool wide = ps2::wide::enabled() || ps2::wide::game_wide.load(std::memory_order_relaxed);
++    const bool wide = ps2::wide::wide_window(false);
      if (wide == was || !g_window || !g_own_width) return;
      if (fullscreen::is_on(g_window) || (SDL_GetWindowFlags(g_window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED))) return;  // look again afterwards
      was = wide;
-@@ -1856,7 +1865,7 @@ void show_pixels(const std::uint32_t *rgba, std::uint32_t w, std::uint32_t h) {
+@@ -1856,7 +1873,7 @@ void show_pixels(const std::uint32_t *rgba, std::uint32_t w, std::uint32_t h) {
          g_tex_w = w;
          g_tex_h = h;
      }
@@ -196,19 +218,37 @@ index 00cae67..4d47ef3 100644
           const float aspect = ps2::wide::aspect(false);
           int lw, lh;
           SDL_RenderGetLogicalSize(g_renderer, &lw, &lh);
-@@ -2566,6 +2575,7 @@ bool open_window(bool fullscreen) {
+@@ -2566,8 +2583,16 @@ bool open_window(bool fullscreen) {
              if (word == keymap::look_word(i) || word == std::to_string(i)) g_look = i, g_look_forced = true;
          if (!g_look_forced) std::fprintf(stderr, "[video] PS2_LOOK=%s is not crisp, crisp_edges, soft, soft_edges, sharp, sharp_edges, clear_motion or 0 to 6, ignored\n", word.c_str());
      }
-+    if (const std::string word = ps2::os::env("PS2_WIDE_CAMERA"); !word.empty()) g_wide_locked = true, ps2::wide::wanted = word == "1";
++    // The picture format from outside: for this run, or (PS2_PICTURE_FORMAT_KEEP=1, the start window) as the player's choice from now on, as if made in F1
++    int format = ps2::g_options.widescreen ? display_settings::kStretched : ps2::wide::enabled() ? display_settings::kWideCamera : -1;
++    if (const std::string word = ps2::os::env("PS2_PICTURE_FORMAT"); !word.empty() && !display_settings::parse_format(word, format))
++        std::fprintf(stderr, "[video] PS2_PICTURE_FORMAT=%s is not 4:3, 16:9 or wide, ignored\n", word.c_str());
++    const bool keep_format = format >= 0 && ps2::os::env("PS2_PICTURE_FORMAT_KEEP") == "1";
++    g_format_locked = format >= 0 && !keep_format;
++    if (g_format_locked) use_picture_format(format);
      g_lag_locked = !ps2::os::env("PS2_PICTURE_QUEUE").empty();  // before the keys are read: they set the queue unless it is locked
      load_keys();
++    if (keep_format && format != g_keys.display.format) keep_picture_format(format);
      // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else 1. It is read
+     // when the graphics start (run_window, after this), so setting it here is in time.
+     g_scale_locked = !ps2::os::env("PS2_SCALE").empty();
+@@ -2632,7 +2657,7 @@ bool open_window(bool fullscreen) {
+         SDL_GetWindowSize(g_window, &width, &height);
+         ps2::wide::resize(width, height);
+         std::fprintf(stderr, "[video] window %dx%d, picture aspect %s\n", width, height,
+-                     ps2::wide::enabled() ? "wide-camera" : (ps2::g_options.widescreen ? "16:9" : "4:3"));
++                     ps2::wide::enabled() ? "wide-camera" : (ps2::wide::aspect(ps2::g_options.widescreen) > ps2::wide::original ? "16:9" : "4:3"));
+     }
+     if (!g_window) {
+         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
 diff --git a/runtime/include/ps2/wide.hpp b/runtime/include/ps2/wide.hpp
-index 6cd2bd8..d3840f1 100644
+index 6cd2bd8..237412d 100644
 --- a/runtime/include/ps2/wide.hpp
 +++ b/runtime/include/ps2/wide.hpp
-@@ -1,27 +1,28 @@
+@@ -1,37 +1,42 @@
  #pragma once
  #include <atomic>
  #include <cstdint>
@@ -246,18 +286,23 @@ index 6cd2bd8..d3840f1 100644
      const float ratio = static_cast<float>(width) / height;
      target.store(ratio < original ? original : ratio > 32.f / 9.f ? 32.f / 9.f : ratio, std::memory_order_relaxed);
  }
-@@ -30,8 +31,8 @@ inline void resize(int width, int height) {
+ 
+ // The player chose 16:9 in the game's own options (Format below).
  inline std::atomic<bool> game_wide{false};
++// The player wants the whole picture at 16:9, whatever the game does ("16:9, stretched" in the quick menu).
++inline std::atomic<bool> stretched{false};
++// Whether a window of the program's own size should be 16:9
++inline bool wide_window(bool legacy) { return legacy || enabled() || stretched.load(std::memory_order_relaxed) || game_wide.load(std::memory_order_relaxed); }
  
  inline float aspect(bool legacy) {
 -    if (!enabled()) return legacy || game_wide.load(std::memory_order_relaxed) ? 16.f / 9.f : original;
 -    return active.load(std::memory_order_relaxed);
 +    const float now = active.load(std::memory_order_relaxed);
-+    return now > original ? now : legacy || game_wide.load(std::memory_order_relaxed) ? 16.f / 9.f : original;
++    return now > original ? now : legacy || stretched.load(std::memory_order_relaxed) || game_wide.load(std::memory_order_relaxed) ? 16.f / 9.f : original;
  }
  
  // The race camera routine loads a reciprocal aspect constant from its
-@@ -90,9 +91,52 @@ struct Camera {
+@@ -90,9 +95,52 @@ struct Camera {
  // The WRC games keep height / width of the picture as a float that their Aspect Ratio option sets to 0.75 or 0.5625. The code that sets
  // it is known by its instructions, so no address is needed and other versions of a disc work too. It is only read. A game without
  // this code is searched for its first five seconds and then left alone. PS2_GAME_FORMAT=0 turns it off.
@@ -310,7 +355,7 @@ index 6cd2bd8..d3840f1 100644
  
      static unsigned signed_low(unsigned w) { return static_cast<unsigned>(static_cast<std::int32_t>(static_cast<std::int16_t>(w))); }
  
-@@ -116,12 +160,18 @@ struct Format {
+@@ -116,12 +164,18 @@ struct Format {
          }
          return 0;
      }
@@ -333,7 +378,7 @@ index 6cd2bd8..d3840f1 100644
                  const unsigned w = Camera::word(ram + i, 0);
                  // The start of the program sets the global pointer: lui a0, high; ...; addiu a0, a0, low; ...; or gp, a0, zero; li v1, 60
                  if (!global && w == 0x0080e025u && Camera::word(ram + i, 1) == 0x2403003cu && i >= first + 64) {
-@@ -133,33 +183,45 @@ struct Format {
+@@ -133,33 +187,45 @@ struct Format {
                      }
                      if (high && low) global = (high << 16) + signed_low(low);
                  }
@@ -387,7 +432,7 @@ index 6cd2bd8..d3840f1 100644
      static Camera camera;
      camera.update(ram, size);
  }
-@@ -173,12 +235,16 @@ inline bool may_be_instruments(unsigned attr, std::uint64_t test, std::uint64_t
+@@ -173,12 +239,16 @@ inline bool may_be_instruments(unsigned attr, std::uint64_t test, std::uint64_t
  template<class Vertex>
  inline bool instruments(Vertex *out, const Vertex *in, int count, unsigned attr,
                          std::uint64_t xyoffset, std::uint64_t test, std::uint64_t frame, std::uint64_t tex0) {
@@ -457,34 +502,38 @@ index af7ebeb..03d9dbc 100644
      // Offline EE cache preparation: capture only explicitly requested frames.
      // Disabled for normal runs; the filenames retain the frame and address so
 diff --git a/tests/display_settings.cpp b/tests/display_settings.cpp
-index ed288e8..6492cab 100644
+index ed288e8..f653a65 100644
 --- a/tests/display_settings.cpp
 +++ b/tests/display_settings.cpp
-@@ -37,6 +37,9 @@ int main() {
+@@ -37,6 +37,11 @@ int main() {
          problem.clear();
          check(read(name, "maybe", v, problem) && !problem.empty() && v.vsync == 1 && v.less_lag && v.show_speed && v.window == Size{800, 600}, "an unknown value changes nothing and is reported");
      }
-+    check(!v.wide_camera && read("widecamera", "on", v, problem) && v.wide_camera && read("widecamera", "off", v, problem) && !v.wide_camera, "the wide camera: off at first, then as chosen");
 +    problem.clear();
-+    check(read("widecamera", "perhaps", v, problem) && !v.wide_camera && problem == "wide_camera is on or off, ignored", "another word for the wide camera changes nothing");
++    check(v.format == kOriginal && read("pictureformat", "wide", v, problem) && v.format == kWideCamera && read("pictureformat", "16:9", v, problem) && v.format == kStretched &&
++              read("pictureformat", "4:3", v, problem) && v.format == kOriginal && problem.empty(), "the picture format: 4:3 at first, then as chosen");
++    check(read("pictureformat", "21:9", v, problem) && v.format == kOriginal && problem == "picture_format is 4:3, 16:9 or wide, ignored", "another format changes nothing and is reported");
++    problem.clear();
      Values autos = v;
      check(read("vsync", "auto", autos, problem) && read("windowsize", "auto", autos, problem) && autos.vsync == -1 && autos.window == Size{}, "auto is the same as no line");
      const Size own{960, 720}, screen{1920, 1040};
-@@ -48,6 +51,9 @@ int main() {
+@@ -48,6 +53,11 @@ int main() {
      s2.window = own;
      check(vsync_line(s2) == "VSync:  < on >" && lag_line(s2) == "Less input lag:  < off >" && speed_line(s2) == "Show speed:  < off >" && window_line(s2) == "Window size:  < 960x720 >", "lines that can be changed");
      check(std::string(lag_help(s2)) == "Less input lag; can cost speed on slow PCs.", "the price of less lag is beside it");
-+    check(wide_line(s2) == "Wide camera:  < off >" && std::string(wide_help(s2)).size() <= static_cast<std::size_t>(kPageChars), "the line of the wide camera");
-+    s2.wide_state = State::locked, s2.wide_camera = true;
-+    check(wide_line(s2) == "Wide camera: on" && std::string(wide_help(s2)) == "Set at the start, outside this menu.", "the same, set from outside");
++    check(format_line(s2) == "Picture format:  < 4:3 >", "the line of the picture format");
++    for (s2.format = 0; s2.format < kFormats; ++s2.format)
++        check(format_line(s2).size() <= static_cast<std::size_t>(kPageChars) && std::string(format_help(s2)).size() <= static_cast<std::size_t>(kPageChars), "each format fits on the page");
++    s2.format_state = State::locked, s2.format = kWideCamera;
++    check(format_line(s2) == "Picture format: Wide race camera" && std::string(format_help(s2)) == "Set at the start, outside this menu.", "the same, set from outside");
      s2.vsync_state = vsync_state(false, true, false);
      s2.window_state = State::unavailable;
      check(vsync_line(s2) == "VSync: on" && window_line(s2) == "Window size: 960x720" && std::string(vsync_help(s2)) == "This system offers nothing else.", "lines that cannot, with the reason");
 diff --git a/tests/game_format.cpp b/tests/game_format.cpp
-index 96ed500..4237e18 100644
+index 96ed500..1d738be 100644
 --- a/tests/game_format.cpp
 +++ b/tests/game_format.cpp
-@@ -91,6 +91,85 @@ int main() {
+@@ -91,6 +91,91 @@ int main() {
          }
          target = active = original;
      }
@@ -536,6 +585,12 @@ index 96ed500..4237e18 100644
 +        step(true);
 +        check(near(32.f / 9.f) && Shape::chosen(word()) == 1, "the widest shape is known again");
 +        target = active = original, wanted = false, game_wide = false;
++        check(!wide_window(false) && wide_window(true), "a window of 4:3 at first");
++        stretched = true;
++        check(aspect(false) == 16.f / 9.f && wide_window(false), "the whole picture at 16:9, in menus too");
++        active = 21.f / 9.f;
++        check(aspect(false) == 21.f / 9.f, "a race with the wide camera goes first");
++        active = original, stretched = false;
 +    }
 +    {   // much is drawn: a race, not a loading screen
 +        Scene s;
