@@ -10,7 +10,7 @@ You need an image of your own disc as an `.iso` file: the European disc `SCES-50
 - **Linux x64:** run the [AppImage](https://github.com/PipeKnight/wrc-2-extreme/releases/download/v1.0.0/WRC2Extreme-Linux-x64.AppImage), or extract the tarball and run `WRC2Extreme/AppRun`.
 - **Apple Silicon, macOS 15+:** open the DMG and copy WRC2Extreme to Applications. The app is signed ad hoc, without Apple's notarization.
 
-Windows downloads its build tools on first use, about 320 MB, and so does Linux if the system lacks them; Linux needs Python 3.10+ and curl. macOS needs [build tools](https://github.com/PipeKnight/wrc-2-extreme/blob/v1.0.0/README.md#download-and-play). The first start builds the game on your computer. That took between 17 and 39 minutes on a test machine with slow cores that was busy with other work. Later starts go straight to the game.
+Windows downloads its build tools on first use, about 320 MB, and so does Linux if the system lacks them; Linux needs Python 3.10+ and curl. On a Mac, install Xcode's command line tools and run `brew install python cmake ninja sdl2` first. Python must be 3.10 or newer: with Apple's own Python 3.9 the setup stops near its end. The first start builds the game on your computer. That took between 17 and 39 minutes on a test machine with slow cores that was busy with other work. Later starts go straight to the game.
 
 ### What you get
 
@@ -39,13 +39,15 @@ In the menus, Enter chooses and C or Backspace goes back. Cross and Square are s
 
 I tested with programs that press the buttons, on Linux. **I have not played it by hand.**
 
-- **Driving:** four whole stages from the start to the results: Cyprus on gravel, Monaco on asphalt, Sweden on snow at night, and New Zealand in the rain. The split times add up, and the pictures looked at were right. That was with earlier builds.
+- **Driving:** four whole stages from the start to the results: Cyprus on gravel, Monaco on asphalt, Sweden on snow at night, and New Zealand in the rain. The split times add up, and the pictures looked at were right. New Zealand was driven again with the finished Linux package; the others with earlier builds.
 - **Modes:** each one was started and driven for 20 to 35 seconds, from Quick Race to Custom Championship, and split screen with two virtual controllers.
-- **Saving:** a championship after its first rally and a replay, both loaded again after a restart.
+- **The finished Linux package:** the whole setup from the real disc into an empty folder took 29 minutes on a busy server. Every choice of the launcher and the start window except Direct3D 12 was started there. In its window I tried quick saves, the F1 menu, the picture formats, full screen and closing. All this was drawn without a graphics card, so it says nothing about speed.
+- **Saving:** a championship after its first rally and a replay, both loaded again after a restart, also with the finished package.
 - **Windows:** the finished EXE set the game up from the real disc under Wine on Linux and drove for half a minute there. On a real Windows only GitHub's check ran: start window, folder, download of the build tools, and a made-up program in a window with Direct3D 12. **The game itself has not run on my Windows yet.**
 
 ### Known limits
 
+- Let the first start finish: closed or cut off during the setup, the next start translates the game and prepares its vector programs again from the beginning.
 - **Speed on Windows is not measured.** The game needs 50 pictures a second. On Linux, two slow processor cores and a strong NVIDIA card reached 95 at 1x and 80 at 2x in falling snow. A player with Windows found it slow at 2x in heavy snow, and I don't know why yet.
 - **Helper threads** (start window, `--helper-threads on`) are new on Windows and off at first. With four cores or more they may make the game faster at 2x and higher. With two cores leave them off.
 - Not tried: the whole setup and the game on a Mac or a Steam Deck, AMD and Intel graphics cards, real controllers and wheels, sound and films by ear and eye.

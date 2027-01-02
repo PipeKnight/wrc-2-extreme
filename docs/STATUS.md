@@ -7,6 +7,27 @@
 - A missing folder of build tools is now named as that and not as a missing `tidied.txt` (from WRC 4).
 - The signed files can be made from a branch `release-1.0.0`, as in my other ports.
 
+### Full check of the signed files (run 53208140027, 5e1c47c)
+
+Linux server without a graphics card, busy with other work, real disc SCES-50934. The game was drawn by the processor if nothing else is said. Buttons came from recordings and virtual controllers.
+
+| Part | Result |
+| --- | --- |
+| Files | 6 checksums and 6 signatures right. The official cover is the icon in the EXE, AppImage, tarball, DMG and ZIP; licences there; version 1.0.0; no personal paths. No game file by name, and none of 62 samples of 64 bytes from the game's program in any file |
+| Setup | AppImage, empty folder with a space and a Cyrillic letter in its name, without a compiler cache: 29:19, 560 vector programs, 67 MB afterwards. A second setup ends after 1 s. A file that is no disc image is refused |
+| Setup ended by force | twice after 18 minutes: nothing went on, the next one started. It keeps the compiled engine, but translates the game and prepares the vector programs from the beginning |
+| From power-on | 5,400 pictures into a stage. Here and in all runs below no vector program was compiled, no code translated and no start address missed while playing |
+| New Zealand in the rain | whole stage to the results, 3:33.27, in four parts joined by saved states. 72 of 72 pictures as on 31 December, byte for byte |
+| Replay | runs after the stage with its own cameras; saved to the memory card; loaded from it in Archives after a start from power-on, and it plays |
+| Championship | saved after round 1, loaded after a start from power-on with the same points, on to the Swedish Rally's service area |
+| Split screen | two virtual controllers, from the menu into a race for two in Monaco |
+| Choices | 20 of the launcher profile and the start window, 150 pictures each, and the setting arrives in the game. Not Direct3D 12 |
+| Window | Vulkan drawn by the processor, real key presses: F5, F8, Esc opens the pause menu and closes it, F1, 16:9, wide camera, full screen, closing with exit 0. A second start keeps the format |
+
+- **Cyprus looks dark** in the slopes' shade: mean light 33 to 46 of 255 at the start of the stage, 34 to 83 later on, against 60 to 75 in rainy New Zealand. The processor and Vulkan draw it alike (mean difference 0.3), and 10 later pictures are the same as in December. No picture of a PlayStation 2 was at hand to compare.
+- **Left out:** the Windows EXE with the real disc on Windows, every graphics card, speed, sound by ear, a Mac.
+- **Python 3.9 on a Mac:** `ignore_cleanup_errors` in `tools/desktop.py` needs 3.10. Apple's tools bring 3.9, and there the setup would end with an error after compiling (found in ps2nr's tests, read here, not tried). The README names `brew install python`; the repair comes with the next version.
+
 ## 2027-01-01 · Helper threads on two slow cores: leave them off
 
 Sweden in the snow, two slow cores (i5-13500, E-cores), strong NVIDIA card, Linux with Vulkan, no speed limit, a quiet server. Eight rounds, off and on in turns, about 620 pictures each; middle values:

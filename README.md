@@ -28,7 +28,7 @@ Everything was tested with programs that press the buttons, on Linux and without
 | --- | --- | --- |
 | Windows x64 | `WRC2Extreme-Windows-x64.exe`, or `WRC2Extreme-Easy-Setup-Windows-x64.zip` for RecompLauncher | nothing; the first start downloads the build tools |
 | Linux x64 | `WRC2Extreme-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
-| macOS 15 or later, Apple Silicon | `WRC2Extreme-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| macOS 15 or later, Apple Silicon | `WRC2Extreme-macOS-arm64.dmg`, or the `.zip` for RecompLauncher | Xcode's command line tools and `brew install python cmake ninja sdl2`. Python must be 3.10 or newer; the one from Apple's tools is 3.9, and with it version 1.0.0 stops near the end of the setup |
 
 The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). Without one it starts, but the processor has to draw the picture, and that is usually too slow to play.
 
